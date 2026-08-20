@@ -17,6 +17,7 @@ below disagree.
 - Leakbench (`bench/leakbench.py`, `make leakbench`): same orders workload with an application `WHERE tenant_id` backend versus pgtenant `set_context` + RLS. A fault injector drops the application predicate; pgtenant leak count is 0 and appfilter is not.
 - HTTP demo (`bench/demo.py`, `make demo`) of that forgotten-filter contrast, curl-able as `/orders?mode=appfilter` and `/orders?mode=pgtenant`.
 - Copy-paste transaction helpers for pgx, psycopg 3, and node-pg under `recipes/`.
+- Recorded leakbench in-tree: `make record-results` writes `bench/results/` (JSON, Markdown, SVG, PNG from Chrome). README shows the captured 10 vs 0 leak counts.
 
 ## [0.1.0] - 2026-08-20
 

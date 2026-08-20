@@ -15,4 +15,5 @@ same PR updates `docs/reference.md` and `CHANGELOG.md` `[Unreleased]`.
 `scripts/check-docs.sh` enforces that.
 
 Examples in `examples/*.sql` are executable. Their output is committed as
-`*.sql.out` (same idea as pgledger and Postgres `pg_regress`).
+`*.sql.out` (same idea as pgledger and Postgres `pg_regress`). Leakbench
+prints live in `bench/results/` (`make record-results`).

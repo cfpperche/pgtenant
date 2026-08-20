@@ -5,7 +5,7 @@ PG_CONFIG ?= pg_config
 # Matches docker-compose.yml (host port 55432).
 DATABASE_URL ?= postgres://pgtenant:pgtenant@127.0.0.1:55432/pgtenant
 
-.PHONY: all help sql-script install test examples check-docs leakbench demo check
+.PHONY: all help sql-script install test examples check-docs leakbench demo record-results check
 
 all: help
 
@@ -18,6 +18,7 @@ help:
 		'make check-docs   # living-docs gate: versions, changelog, reference' \
 		'make leakbench    # appfilter vs pgtenant leak counts (fault injector)' \
 		'make demo         # HTTP forgotten-filter demo on :18080' \
+		'make record-results  # write bench/results (JSON, SVG, PNG, RESULTS.md)' \
 		'make check        # test + examples + check-docs + leakbench'
 
 sql-script: sql/$(EXTENSION)--$(EXTVERSION).sql
@@ -49,5 +50,8 @@ leakbench:
 
 demo:
 	DATABASE_URL='$(DATABASE_URL)' python3 bench/demo.py
+
+record-results:
+	DATABASE_URL='$(DATABASE_URL)' python3 bench/record.py
 
 check: test examples check-docs leakbench

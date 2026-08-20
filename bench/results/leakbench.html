@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>pgtenant leakbench</title>
+<style>
+  html, body { margin: 0; background: #111; color: #f2f2f2;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  main { width: 920px; padding: 36px 40px 28px; box-sizing: border-box; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 8px; }
+  .meta { color: #9a9a9a; font-size: 13px; margin-bottom: 28px; }
+  .row { display: flex; align-items: center; gap: 16px; margin: 14px 0; }
+  .label { width: 120px; color: #cfcfcf; }
+  .bar { height: 32px; }
+  .app { background: #b33; width: 280px; }
+  .rls { background: #2f6f4e; width: 8px; }
+  .n { font-size: 18px; }
+  pre { background: #1a1a1a; padding: 12px 14px; font-size: 12px; line-height: 1.4;
+    overflow: hidden; margin: 8px 0 16px; border: 1px solid #2a2a2a; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
+  h2 { font-size: 13px; color: #9a9a9a; font-weight: 500; margin: 0 0 6px; }
+  .foot { color: #6a6a6a; font-size: 12px; margin-top: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>pgtenant leakbench</h1>
+  <div class="meta">PostgreSQL 18.6 (Debian 18.6-1.pgdg13+2) · 100 reads · drop WHERE every 10th query · recorded 2026-08-20</div>
+  <div class="row"><div class="label">appfilter</div><div class="bar app"></div><div class="n">10 leaks</div></div>
+  <div class="row"><div class="label">pgtenant</div><div class="bar rls"></div><div class="n">0 leaks</div></div>
+  <div class="grid">
+    <div>
+      <h2>curl /orders?mode=appfilter</h2>
+      <pre>{
+  "mode": "appfilter",
+  "titles": [
+    "acme-secret"
+  ],
+  "count": 1
+}</pre>
+    </div>
+    <div>
+      <h2>curl /orders?mode=pgtenant</h2>
+      <pre>{
+  "mode": "pgtenant",
+  "titles": [],
+  "count": 0
+}</pre>
+    </div>
+  </div>
+  <div class="foot">Same SELECT without WHERE tenant_id. Application filter leaks; RLS does not.</div>
+</main>
+</body>
+</html>

@@ -17,6 +17,7 @@ make examples      # regenerate examples/*.sql.out
 make check-docs    # versions + CHANGELOG + docs/reference.md vs SQL
 make leakbench     # appfilter vs pgtenant with a dropped WHERE
 make demo          # curl demo on :18080
+make record-results  # write bench/results (JSON, SVG, PNG, RESULTS.md)
 make check         # test + examples + check-docs + leakbench
 ```
 

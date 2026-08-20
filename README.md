@@ -28,24 +28,27 @@ A second tenant that `set_context`s to itself sees zero of those rows.
 ## Forgotten filter: app vs pgtenant
 
 The application still authenticates. The module is the backstop when a query
-drops `WHERE tenant_id`. Leakbench injects that fault; the HTTP demo is the
-same contrast on `curl`.
+drops `WHERE tenant_id`. Recorded against **PostgreSQL 18.6**, 100 reads, every
+10th application `WHERE` omitted:
+
+| Backend | Leaked rows |
+|---|---:|
+| appfilter (`WHERE tenant_id` in the app, RLS off) | **10** |
+| pgtenant (`set_context` + RLS, no tenant `WHERE`) | **0** |
+
+![Leakbench: appfilter 10 leaks, pgtenant 0](bench/results/leakbench.png)
+
+Full capture (JSON, SVG, curl bodies): [bench/results/RESULTS.md](bench/results/RESULTS.md).
+Re-run and refresh the prints with `make record-results`.
 
 ```bash
 docker compose up -d --wait
 export DATABASE_URL=postgres://pgtenant:pgtenant@127.0.0.1:55432/pgtenant
-make leakbench
+make leakbench          # live counts (must match: appfilter >0, pgtenant 0)
+make demo               # http://127.0.0.1:18080
+curl -s 'http://127.0.0.1:18080/orders?mode=appfilter'   # titles: ["acme-secret"]
+curl -s 'http://127.0.0.1:18080/orders?mode=pgtenant'    # titles: []
 ```
-
-Expect `appfilter leaks=10 pgtenant leaks=0`.
-
-```bash
-make demo          # http://127.0.0.1:18080
-curl -s 'http://127.0.0.1:18080/orders?mode=appfilter'
-curl -s 'http://127.0.0.1:18080/orders?mode=pgtenant'
-```
-
-`appfilter` includes `acme-secret`. `pgtenant` returns `"titles": []`.
 
 Transaction helpers for pgx, psycopg, and node-pg: [recipes/](recipes/README.md).
 CI helper: `SELECT tenant.assert_isolated('orders', :other_tenant_id);` after

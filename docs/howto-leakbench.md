@@ -27,3 +27,11 @@ The first JSON `titles` array contains `acme-secret`. The second is empty:
 Beta's request never sent a tenant filter; RLS still hid Acme's row.
 
 Override the bind address with `PGTENANT_DEMO_HOST` and `PGTENANT_DEMO_PORT`.
+
+## Recorded results (in git)
+
+`make record-results` runs leakbench, curls the demo, and writes
+[bench/results/](../bench/results/RESULTS.md): `latest.json`, `RESULTS.md`,
+`leakbench.svg`, `leakbench.png` (Chrome headless), and the two curl JSON
+bodies. CI checks the committed invariants (`pgtenant` leaks = 0, appfilter
+leaks > 0, demo titles). It does not re-take the PNG.

@@ -63,6 +63,38 @@ if [[ "${CHECK_EXAMPLES_FRESH:-0}" == "1" ]]; then
   fi
 fi
 
+# Recorded leakbench (committed prints). Invariants, not volatile UUIDs.
+results=bench/results/latest.json
+if [[ ! -f "$results" ]]; then
+  err "missing $results — run: make record-results"
+elif [[ ! -f bench/results/leakbench.svg || ! -f bench/results/leakbench.png || ! -f bench/results/RESULTS.md ]]; then
+  err "incomplete bench/results — run: make record-results"
+else
+  python3 - "$results" <<'PY' || err "bench/results/latest.json failed invariants"
+import json, sys
+p = sys.argv[1]
+data = json.load(open(p))
+app = data["appfilter"]["leaks"]
+rls = data["pgtenant"]["leaks"]
+if rls != 0:
+    print(f"{p}: pgtenant leaks={rls}, want 0", file=sys.stderr)
+    sys.exit(1)
+if app <= 0:
+    print(f"{p}: appfilter leaks={app}, want >0", file=sys.stderr)
+    sys.exit(1)
+demo_app = data["demo"]["appfilter"]["titles"]
+demo_rls = data["demo"]["pgtenant"]["titles"]
+secret = data.get("secret_title", "acme-secret")
+if secret not in demo_app:
+    print(f"{p}: demo appfilter missing {secret}", file=sys.stderr)
+    sys.exit(1)
+if secret in demo_rls:
+    print(f"{p}: demo pgtenant leaked {secret}", file=sys.stderr)
+    sys.exit(1)
+print(f"recorded leakbench ok (appfilter={app} pgtenant={rls})")
+PY
+fi
+
 if [[ "$fail" -ne 0 ]]; then
   echo "living docs check failed" >&2
   exit 1
