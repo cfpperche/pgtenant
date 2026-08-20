@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install psql
-        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client python3-venv
       - name: Isolation tests
         run: bash scripts/test.sh
       - name: Upgrade 0.1.0 to 0.2.0
@@ -46,13 +46,18 @@ jobs:
       - name: Leakbench
         run: python3 bench/leakbench.py
       - name: PgBouncer poolbench
+        env:
+          PGB_URL: postgres://pgtenant_app:app@127.0.0.1:6432/pgtenant
         run: |
           docker run -d --name pgtenant_pgbouncer --network host \
             -v "$PWD/bench/pgbouncer/pgbouncer.ci.ini:/etc/pgbouncer/pgbouncer.ini:ro" \
             -v "$PWD/bench/pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt:ro" \
             edoburu/pgbouncer:v1.24.1-p1
-          export PGB_URL=postgres://pgtenant_app:app@127.0.0.1:6432/pgtenant
           python3 bench/poolbench.py
+      - name: Request-path IDOR via PgBouncer
+        env:
+          PGB_URL: postgres://pgtenant_app:app@127.0.0.1:6432/pgtenant
+        run: bash scripts/test-request-path.sh
 
   docs:
     name: living-docs

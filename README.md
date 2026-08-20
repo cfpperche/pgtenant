@@ -55,6 +55,10 @@ curl -s 'http://127.0.0.1:18080/idor?mode=pgtenant'    # titles: []
 PgBouncer transaction pooling (same server backend, next client): session `SET`
 leaks; `set_context` does not — [poolbench](bench/results/poolbench.md).
 
+A request handler that imports the psycopg recipe and talks through PgBouncer:
+Acme `POST /orders`, Beta `GET` that id → **404** —
+[examples/request-path](examples/request-path/). `make request-path`.
+
 Transaction helpers for pgx, psycopg, and node-pg: [recipes/](recipes/README.md).
 CI helper: `SELECT tenant.assert_isolated('orders', :other_tenant_id);` after
 `set_context`.
@@ -82,6 +86,7 @@ Living docs, kept in tree and gated by CI:
 | [Install](docs/howto-install.md) | SQL-only vs `CREATE EXTENSION` |
 | [App role](docs/howto-app-role.md) | Why the API must not be superuser |
 | [Pooling](docs/howto-connection-pooling.md) | PgBouncer + `SET LOCAL` |
+| [Request path](docs/howto-request-path.md) | HTTP handler + recipe + IDOR 404 |
 | [Reference](docs/reference.md) | SQL API |
 | [Design](docs/design.md) | Native Postgres features this uses |
 | [Changelog](CHANGELOG.md) | Keep a Changelog 1.1 |
@@ -94,7 +99,7 @@ Living docs, kept in tree and gated by CI:
 docker compose up -d --wait
 export DATABASE_URL=postgres://pgtenant:pgtenant@127.0.0.1:55432/pgtenant
 make test
-make check          # tests + examples + living-docs + leakbench
+make check          # tests + examples + living-docs + leakbench + poolbench + request-path
 ```
 
 Coding agents: [AGENTS.md](AGENTS.md).

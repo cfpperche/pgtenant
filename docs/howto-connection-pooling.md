@@ -45,3 +45,6 @@ make poolbench
 ```
 
 Recorded output: [bench/results/poolbench.md](../bench/results/poolbench.md).
+
+The same pool, on a real handler that imports a driver recipe:
+[How to bind identity on the request path](howto-request-path.md).

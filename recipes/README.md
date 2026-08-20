@@ -14,3 +14,8 @@ callback, then commits. That is the request path the module requires
 
 The application still authenticates and supplies `tenant_id`, `workspace_id`,
 and `principal_id`. These helpers only bind that identity to the transaction.
+
+The psycopg helper is imported (not copied) by
+[examples/request-path](../examples/request-path/), which POSTs an order as
+Acme and GETs that id as Beta through PgBouncer. Beta must see 404.
+`make request-path`.

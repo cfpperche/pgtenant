@@ -62,4 +62,5 @@ Bootstrap a second tenant, `set_context` to it, and `SELECT` from `orders`.
 You should see nothing. That test lives in `test/sql/02_isolation_tenants.sql`.
 
 Next: [Install](howto-install.md), [App role](howto-app-role.md),
-[Connection pooling](howto-connection-pooling.md), [Reference](reference.md).
+[Connection pooling](howto-connection-pooling.md),
+[Request path](howto-request-path.md), [Reference](reference.md).

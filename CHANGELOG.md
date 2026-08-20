@@ -14,6 +14,7 @@ below disagree.
 ### Added
 
 - Poolbench (`make poolbench`): PgBouncer transaction pooling with `default_pool_size=1`. Session `SET` leaks the previous tenant to the next client on the same backend; `tenant.set_context` (`SET LOCAL`) does not.
+- Request-path example (`make request-path`): HTTP `POST /orders` and `GET /orders/<id>` using the real `recipes/psycopg/with_tenant.py` helper through PgBouncer. CI asserts that Beta's GET of Acme's id is 404 (IDOR with a `WHERE`).
 
 ## [0.2.0] - 2026-08-20
 

@@ -23,7 +23,8 @@ Do not paste `git log` into the changelog.
 
 ## Pull requests
 
-Use `.github/PULL_REQUEST_TEMPLATE.md`. CI runs `make test` on Postgres 16, 17,
-and 18, then `make check-docs`.
+Use `.github/PULL_REQUEST_TEMPLATE.md`. CI runs isolation tests, upgrade,
+examples, living-docs, leakbench, poolbench, and the request-path IDOR check
+on Postgres 16, 17, and 18.
 
 Agents: follow [AGENTS.md](AGENTS.md).

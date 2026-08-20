@@ -19,8 +19,9 @@ make check-docs    # versions + CHANGELOG + docs/reference.md vs SQL
 make leakbench     # IDOR / owner FORCE / open SELECT
 make poolbench     # PgBouncer transaction pool: SET vs SET LOCAL
 make demo          # curl demo on :18080
+make request-path  # HTTP POST/GET via recipe + PgBouncer; IDOR → 404
 make record-results  # write bench/results (JSON, SVG, PNG, RESULTS.md)
-make check         # test + test-upgrade + examples + check-docs + leakbench + poolbench
+make check         # test + test-upgrade + examples + check-docs + leakbench + poolbench + request-path
 ```
 
 CI: `.github/workflows/ci.yml` (Postgres 16/17/18). A change is not done until

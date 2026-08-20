@@ -2,10 +2,11 @@ EXTENSION  = pgtenant
 EXTVERSION = 0.2.0
 PG_CONFIG ?= pg_config
 
-# Matches docker-compose.yml (host port 55432).
+# Matches docker-compose.yml (host ports 55432 / 56432).
 DATABASE_URL ?= postgres://pgtenant:pgtenant@127.0.0.1:55432/pgtenant
+PGB_URL      ?= postgres://pgtenant_app:app@127.0.0.1:56432/pgtenant
 
-.PHONY: all help sql-script install test test-upgrade examples check-docs leakbench poolbench demo record-results check
+.PHONY: all help sql-script install test test-upgrade examples check-docs leakbench poolbench demo request-path record-results check
 
 all: help
 
@@ -20,8 +21,9 @@ help:
 		'make leakbench    # IDOR / owner FORCE / open SELECT' \
 		'make poolbench    # PgBouncer transaction pool: SET vs SET LOCAL' \
 		'make demo         # HTTP IDOR demo on :18080' \
+		'make request-path # HTTP POST/GET via recipe + PgBouncer; IDOR → 404' \
 		'make record-results  # write bench/results (JSON, SVG, PNG, RESULTS.md)' \
-		'make check        # test + test-upgrade + examples + check-docs + leakbench + poolbench'
+		'make check        # test + test-upgrade + examples + check-docs + leakbench + poolbench + request-path'
 
 sql-script: sql/$(EXTENSION)--$(EXTVERSION).sql
 
@@ -59,7 +61,10 @@ poolbench:
 demo:
 	DATABASE_URL='$(DATABASE_URL)' python3 bench/demo.py
 
+request-path:
+	DATABASE_URL='$(DATABASE_URL)' PGB_URL='$(PGB_URL)' bash scripts/test-request-path.sh
+
 record-results:
 	DATABASE_URL='$(DATABASE_URL)' python3 bench/record.py
 
-check: test test-upgrade examples check-docs leakbench poolbench
+check: test test-upgrade examples check-docs leakbench poolbench request-path
