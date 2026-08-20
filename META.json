@@ -1,0 +1,46 @@
+{
+   "name": "pgtenant",
+   "abstract": "Tenant and workspace isolation for PostgreSQL",
+   "description": "SQL-first PostgreSQL extension that isolates tenant and workspace data with session context, membership checks, and generated row-level security.",
+   "version": "0.1.0",
+   "maintainer": ["Carlos Perche <cfpperche@gmail.com>"],
+   "license": "postgresql",
+   "provides": {
+      "pgtenant": {
+         "abstract": "Tenant and workspace isolation for PostgreSQL",
+         "file": "sql/pgtenant.sql",
+         "docfile": "README.md",
+         "version": "0.1.0"
+      }
+   },
+   "prereqs": {
+      "runtime": {
+         "requires": {
+            "PostgreSQL": "16.0.0"
+         }
+      }
+   },
+   "resources": {
+      "bugtracker": {
+         "web": "https://github.com/cfpperche/pgtenant/issues"
+      },
+      "repository": {
+         "url": "git://github.com/cfpperche/pgtenant.git",
+         "web": "https://github.com/cfpperche/pgtenant",
+         "type": "git"
+      }
+   },
+   "generated_by": "Carlos Perche",
+   "meta-spec": {
+      "version": "1.0.0",
+      "url": "https://pgxn.org/meta/spec.txt"
+   },
+   "tags": [
+      "tenant",
+      "multitenancy",
+      "workspace",
+      "rls",
+      "row level security",
+      "saas"
+   ]
+}

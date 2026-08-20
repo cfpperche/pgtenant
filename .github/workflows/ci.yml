@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: test (pg${{ matrix.pg }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pg: ['16', '17', '18']
+    services:
+      postgres:
+        image: postgres:${{ matrix.pg }}
+        env:
+          POSTGRES_USER: pgtenant
+          POSTGRES_PASSWORD: pgtenant
+          POSTGRES_DB: pgtenant
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pgtenant -d pgtenant"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://pgtenant:pgtenant@127.0.0.1:5432/pgtenant
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install psql
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Isolation tests
+        run: bash scripts/test.sh
+      - name: Refresh example output
+        run: bash scripts/run-examples.sh
+      - name: Example output must match git
+        run: git diff --exit-code -- examples/*.sql.out
+      - name: Living docs
+        run: bash scripts/check-docs.sh
+
+  docs:
+    name: living-docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versions, changelog, reference
+        run: bash scripts/check-docs.sh

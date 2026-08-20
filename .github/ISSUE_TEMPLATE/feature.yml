@@ -1,0 +1,15 @@
+name: Feature
+description: Propose an addition to the SQL API
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should pgtenant do that it does not do now
+    validations:
+      required: true
+  - type: textarea
+    id: sql
+    attributes:
+      label: Sketch of the SQL API (optional)
+      render: sql

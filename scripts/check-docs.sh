@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Living-docs gate. Versions, changelog, and SQL reference must move together.
+# Pattern: Keep a Changelog + pgledger executable examples + COMMENT ON as API.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+fail=0
+err() { echo "check-docs: $*" >&2; fail=1; }
+
+control_version="$(sed -n "s/^default_version = '\\(.*\\)'/\\1/p" pgtenant.control)"
+make_version="$(sed -n 's/^EXTVERSION = //p' Makefile)"
+meta_version="$(python3 -c 'import json; print(json.load(open("META.json"))["version"])')"
+
+if [[ -z "$control_version" ]]; then
+  err "could not read default_version from pgtenant.control"
+fi
+if [[ "$control_version" != "$make_version" ]]; then
+  err "version mismatch: pgtenant.control ($control_version) vs Makefile ($make_version)"
+fi
+if [[ "$control_version" != "$meta_version" ]]; then
+  err "version mismatch: pgtenant.control ($control_version) vs META.json ($meta_version)"
+fi
+
+if ! grep -q '^## \[Unreleased\]' CHANGELOG.md; then
+  err "CHANGELOG.md must have an ## [Unreleased] section (Keep a Changelog)"
+fi
+if ! grep -q "^## \[${control_version}\]" CHANGELOG.md; then
+  err "CHANGELOG.md must contain ## [${control_version}] for the current version"
+fi
+
+# Public API = CREATE FUNCTION tenant.<name> in the canonical SQL file.
+# Internal trigger is tenant.enforce_scope — still documented.
+mapfile -t funcs < <(grep -E '^CREATE FUNCTION tenant\.[a-z_]+' sql/pgtenant.sql \
+  | sed -E 's/^CREATE FUNCTION (tenant\.[a-z_]+).*/\1/' \
+  | sort -u)
+
+if [[ "${#funcs[@]}" -lt 10 ]]; then
+  err "expected to find public functions in sql/pgtenant.sql"
+fi
+
+for f in "${funcs[@]}"; do
+  if ! grep -q "$f" docs/reference.md; then
+    err "docs/reference.md is missing $f (SQL changed; update the reference in the same PR)"
+  fi
+done
+
+# Example output must be present and not stale vs the generator header.
+for sql in examples/*.sql; do
+  [[ -e "$sql" ]] || continue
+  out="${sql}.out"
+  if [[ ! -f "$out" ]]; then
+    err "missing $out — run: make examples"
+  fi
+done
+
+# If examples were regenerated with CHECK_EXAMPLES_FRESH=1, require git-clean outs.
+if [[ "${CHECK_EXAMPLES_FRESH:-0}" == "1" ]]; then
+  DATABASE_URL="${DATABASE_URL:?}" bash scripts/run-examples.sh
+  if ! git diff --exit-code -- examples/*.sql.out; then
+    err "examples/*.sql.out drifted from SQL — commit the regenerated files"
+  fi
+fi
+
+if [[ "$fail" -ne 0 ]]; then
+  echo "living docs check failed" >&2
+  exit 1
+fi
+echo "living docs ok (version $control_version, ${#funcs[@]} functions in reference)"

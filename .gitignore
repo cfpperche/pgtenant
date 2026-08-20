@@ -1,0 +1,5 @@
+sql/pgtenant--*.sql
+.psql_history
+*.o
+results/
+tmp_check/

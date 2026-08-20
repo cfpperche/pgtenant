@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: "postgres:${POSTGRES_VERSION:-18}"
+    container_name: pgtenant_postgres
+    ports:
+      - "55432:5432"
+    environment:
+      POSTGRES_USER: pgtenant
+      POSTGRES_PASSWORD: pgtenant
+      POSTGRES_DB: pgtenant
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pgtenant -d pgtenant"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - .:/src

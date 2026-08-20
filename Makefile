@@ -1,0 +1,45 @@
+EXTENSION  = pgtenant
+EXTVERSION = 0.1.0
+PG_CONFIG ?= pg_config
+
+# Matches docker-compose.yml (host port 55432).
+DATABASE_URL ?= postgres://pgtenant:pgtenant@127.0.0.1:55432/pgtenant
+
+.PHONY: all help sql-script install test examples check-docs check
+
+all: help
+
+help:
+	@printf '%s\n' \
+		'make sql-script   # build sql/$(EXTENSION)--$(EXTVERSION).sql for CREATE EXTENSION' \
+		'make install      # copy control + script into $$SHAREDIR/extension (needs pg_config)' \
+		'make test         # isolation tests against DATABASE_URL' \
+		'make examples     # refresh examples/*.sql.out from live SQL' \
+		'make check-docs   # living-docs gate: versions, changelog, reference' \
+		'make check        # test + examples + check-docs'
+
+sql-script: sql/$(EXTENSION)--$(EXTVERSION).sql
+
+sql/$(EXTENSION)--$(EXTVERSION).sql: sql/$(EXTENSION).sql
+	@printf '%s\n' \
+		'-- complain if script is sourced in psql, rather than via CREATE EXTENSION' \
+		'\echo Use "CREATE EXTENSION pgtenant" to load this file. \quit' \
+		'' > $@
+	@cat sql/$(EXTENSION).sql >> $@
+
+install: sql-script
+	@dir="$$($(PG_CONFIG) --sharedir)/extension"; \
+	  cp pgtenant.control "$$dir/"; \
+	  cp sql/$(EXTENSION)--$(EXTVERSION).sql "$$dir/"; \
+	  echo "installed $(EXTENSION) $(EXTVERSION) -> $$dir"
+
+test:
+	DATABASE_URL='$(DATABASE_URL)' bash scripts/test.sh
+
+examples:
+	DATABASE_URL='$(DATABASE_URL)' bash scripts/run-examples.sh
+
+check-docs:
+	bash scripts/check-docs.sh
+
+check: test examples check-docs

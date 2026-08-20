@@ -1,0 +1,89 @@
+# AGENTS.md
+
+pgtenant is a **SQL-first PostgreSQL extension**: tenant + workspace isolation
+with RLS. No application runtime. Canonical implementation: `sql/pgtenant.sql`.
+
+Human docs: `README.md` and `docs/`. This file is for coding agents
+([agents.md](https://agents.md/) / AAIF). Claude Code loads `CLAUDE.md`, which
+imports this file.
+
+## Commands
+
+```bash
+docker compose up -d --wait
+export DATABASE_URL=postgres://pgtenant:pgtenant@127.0.0.1:55432/pgtenant
+make test          # isolation tests as NOBYPASSRLS roles
+make examples      # regenerate examples/*.sql.out
+make check-docs    # versions + CHANGELOG + docs/reference.md vs SQL
+make check         # test + examples + check-docs
+```
+
+CI: `.github/workflows/ci.yml` (Postgres 16/17/18). A change is not done until
+`make check` is green.
+
+## Architecture
+
+```sql
+BEGIN;
+SELECT tenant.set_context($tenant_id, $workspace_id, $principal_id); -- SET LOCAL
+-- DML on registered tables
+COMMIT;  -- context discarded
+```
+
+- Catalog writes: `tenant.create_*` / `bootstrap` / `add_*_member` (`SECURITY DEFINER`, `row_security = off`).
+- Isolation: `tenant.register_table(rel, 'tenant'|'workspace')` — caller owns the table.
+- Policies compare columns to `tenant.current_*()`. Do **not** JOIN membership tables inside a policy.
+- Authentication is out of scope. `principals.external_id` is the app's user id.
+
+## Code style
+
+SQL only in `sql/pgtenant.sql` until a numbered update script is required
+(`sql/pgtenant--0.1.0--0.2.0.sql`). Schema-qualify (`tenant.foo`, `pg_catalog.current_setting`).
+DEFINER functions pin `search_path` and `row_security`.
+
+```sql
+-- good: fail closed, STABLE, used by RLS
+CREATE FUNCTION tenant.current_tenant_id()
+RETURNS uuid
+LANGUAGE sql STABLE PARALLEL SAFE
+AS $$
+  SELECT NULLIF(pg_catalog.current_setting('tenant.id', true), '')::uuid;
+$$;
+
+-- bad: membership join in a policy (per-row)
+USING (tenant_id IN (SELECT tenant_id FROM tenant.tenant_members WHERE …));
+```
+
+New user-visible behaviour: add a file under `test/sql/` that `RAISE EXCEPTION`
+on failure, running as `pgtenant_app` (`NOBYPASSRLS`). Isolation bugs found as
+superuser are not bugs.
+
+## Living docs (same PR as the SQL)
+
+1. `CHANGELOG.md` — Keep a Changelog 1.1. Keep `[Unreleased]` at the top. Ship
+   by renaming it to `[x.y.z] - YYYY-MM-DD`.
+2. `docs/reference.md` — every `CREATE FUNCTION tenant.*` must appear (CI).
+3. User-visible behaviour — `examples/*.sql` + committed `*.sql.out`.
+4. Versions must match: `pgtenant.control` `default_version`, `Makefile`
+   `EXTVERSION`, `META.json` `version`, changelog heading.
+
+## Boundaries
+
+**Always**
+
+- English in repo prose (PostgreSQL / PGXN convention).
+- PostgreSQL 16+ only. No C. No `shared_preload_libraries`.
+- Default `set_context(..., local => true)`.
+- `FORCE ROW LEVEL SECURITY` on registered tables.
+
+**Ask first**
+
+- Changing GUC names, column names (`tenant_id` / `workspace_id`), or membership roles.
+- Adding a C helper, event trigger, or superuser requirement.
+- Auth, JWT, passwords, SSO.
+
+**Never**
+
+- Commit secrets or a superuser for the request path.
+- Log tenant data in test output beyond what `examples/*.sql.out` already shows.
+- Implement schema-per-tenant or database-per-tenant in this module.
