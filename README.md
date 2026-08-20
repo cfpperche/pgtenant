@@ -25,6 +25,32 @@ COMMIT;                        -- context gone (SET LOCAL)
 
 A second tenant that `set_context`s to itself sees zero of those rows.
 
+## Forgotten filter: app vs pgtenant
+
+The application still authenticates. The module is the backstop when a query
+drops `WHERE tenant_id`. Leakbench injects that fault; the HTTP demo is the
+same contrast on `curl`.
+
+```bash
+docker compose up -d --wait
+export DATABASE_URL=postgres://pgtenant:pgtenant@127.0.0.1:55432/pgtenant
+make leakbench
+```
+
+Expect `appfilter leaks=10 pgtenant leaks=0`.
+
+```bash
+make demo          # http://127.0.0.1:18080
+curl -s 'http://127.0.0.1:18080/orders?mode=appfilter'
+curl -s 'http://127.0.0.1:18080/orders?mode=pgtenant'
+```
+
+`appfilter` includes `acme-secret`. `pgtenant` returns `"titles": []`.
+
+Transaction helpers for pgx, psycopg, and node-pg: [recipes/](recipes/README.md).
+CI helper: `SELECT tenant.assert_isolated('orders', :other_tenant_id);` after
+`set_context`.
+
 ## Install
 
 ```bash
@@ -58,7 +84,7 @@ Living docs, kept in tree and gated by CI:
 docker compose up -d --wait
 export DATABASE_URL=postgres://pgtenant:pgtenant@127.0.0.1:55432/pgtenant
 make test
-make check          # tests + example output + living-docs gate
+make check          # tests + examples + living-docs + leakbench
 ```
 
 Coding agents: [AGENTS.md](AGENTS.md).

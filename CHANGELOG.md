@@ -11,6 +11,13 @@ below disagree.
 
 ## [Unreleased]
 
+### Added
+
+- `tenant.assert_isolated(rel, other_tenant_id)` — fail if the current context can see another tenant's rows on a registered table. Exercised as `pgtenant_app` in `test/sql/08_assert_isolated.sql`.
+- Leakbench (`bench/leakbench.py`, `make leakbench`): same orders workload with an application `WHERE tenant_id` backend versus pgtenant `set_context` + RLS. A fault injector drops the application predicate; pgtenant leak count is 0 and appfilter is not.
+- HTTP demo (`bench/demo.py`, `make demo`) of that forgotten-filter contrast, curl-able as `/orders?mode=appfilter` and `/orders?mode=pgtenant`.
+- Copy-paste transaction helpers for pgx, psycopg 3, and node-pg under `recipes/`.
+
 ## [0.1.0] - 2026-08-20
 
 ### Added

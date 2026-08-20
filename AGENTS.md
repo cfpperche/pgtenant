@@ -15,7 +15,9 @@ export DATABASE_URL=postgres://pgtenant:pgtenant@127.0.0.1:55432/pgtenant
 make test          # isolation tests as NOBYPASSRLS roles
 make examples      # regenerate examples/*.sql.out
 make check-docs    # versions + CHANGELOG + docs/reference.md vs SQL
-make check         # test + examples + check-docs
+make leakbench     # appfilter vs pgtenant with a dropped WHERE
+make demo          # curl demo on :18080
+make check         # test + examples + check-docs + leakbench
 ```
 
 CI: `.github/workflows/ci.yml` (Postgres 16/17/18). A change is not done until

@@ -95,6 +95,16 @@ Column names in 0.1.0 are fixed: `tenant_id`, `workspace_id`.
 
 Drops the policy and trigger. Leaves the columns.
 
+### `tenant.assert_isolated(rel regclass, other_tenant_id uuid)`
+
+Call after `set_context`. Counts rows on a **registered** table whose
+`tenant_id` is `other_tenant_id`. Raises `42501` if any are visible, or if
+there is no tenant context. Raises `22023` if `other_tenant_id` equals the
+current tenant, if `rel` is not registered, or if arguments are NULL.
+
+Runs as `SECURITY INVOKER` so the caller's RLS applies. Use it from the
+application role in CI: set context to tenant B, assert B cannot see tenant A.
+
 ### `tenant.enforce_scope()`
 
 Trigger function. Not called directly. Fills NULL `tenant_id` / `workspace_id`

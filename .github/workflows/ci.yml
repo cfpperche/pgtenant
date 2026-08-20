@@ -41,6 +41,8 @@ jobs:
         run: git diff --exit-code -- examples/*.sql.out
       - name: Living docs
         run: bash scripts/check-docs.sh
+      - name: Leakbench
+        run: python3 bench/leakbench.py
 
   docs:
     name: living-docs
