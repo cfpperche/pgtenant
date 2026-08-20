@@ -10,7 +10,7 @@ export DATABASE_URL=postgres://pgtenant:pgtenant@127.0.0.1:55432/pgtenant
 make check
 ```
 
-`psql` must be on `PATH` (client only; the server runs in Compose).
+`psql` and `pg_dump` must be on `PATH` (client only; the server runs in Compose).
 
 ## What to change
 

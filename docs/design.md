@@ -62,3 +62,6 @@ performance failure this design avoids.
 Canonical source is `sql/pgtenant.sql`. `make sql-script` prepends the
 `\echo … \quit` guard from the [PostgreSQL extension example](https://www.postgresql.org/docs/current/extend-extensions.html)
 and writes `sql/pgtenant--0.6.0.sql` for `CREATE EXTENSION`.
+`pg_extension_config_dump` marks catalog tables so `pg_dump` restores
+tenants and `registered_tables`. `make test-dump` round-trips both install
+paths.

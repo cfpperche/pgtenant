@@ -14,6 +14,7 @@ docker compose up -d --wait
 export DATABASE_URL=postgres://pgtenant:pgtenant@127.0.0.1:55432/pgtenant
 make test          # isolation tests as NOBYPASSRLS roles
 make test-upgrade  # 0.1.0 → 0.6.0; catalog rows must survive
+make test-dump     # pg_dump / restore catalog + registered table
 make examples      # regenerate examples/*.sql.out
 make check-docs    # versions + CHANGELOG + docs/reference.md vs SQL
 make leakbench     # IDOR / owner FORCE / open SELECT
@@ -21,7 +22,7 @@ make poolbench     # PgBouncer transaction pool: SET vs SET LOCAL
 make demo          # curl demo on :18080
 make request-path  # HTTP POST/GET via recipe + PgBouncer; IDOR → 404
 make record-results  # write bench/results (JSON, SVG, PNG, RESULTS.md)
-make check         # test + test-upgrade + examples + check-docs + leakbench + poolbench + request-path
+make check         # test + test-upgrade + test-dump + examples + check-docs + leakbench + poolbench + request-path
 ```
 
 CI: `.github/workflows/ci.yml` (Postgres 16/17/18). A change is not done until

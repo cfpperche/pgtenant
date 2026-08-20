@@ -106,7 +106,7 @@ Living docs, kept in tree and gated by CI:
 docker compose up -d --wait
 export DATABASE_URL=postgres://pgtenant:pgtenant@127.0.0.1:55432/pgtenant
 make test
-make check          # tests + examples + living-docs + leakbench + poolbench + request-path
+make check          # tests + upgrade + dump + examples + living-docs + leakbench + poolbench + request-path
 ```
 
 Coding agents: [AGENTS.md](AGENTS.md).

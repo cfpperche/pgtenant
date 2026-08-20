@@ -6,7 +6,7 @@ PG_CONFIG ?= pg_config
 DATABASE_URL ?= postgres://pgtenant:pgtenant@127.0.0.1:55432/pgtenant
 PGB_URL      ?= postgres://pgtenant_app:app@127.0.0.1:56432/pgtenant
 
-.PHONY: all help sql-script install test test-upgrade examples check-docs leakbench poolbench demo request-path record-results check
+.PHONY: all help sql-script install test test-upgrade test-dump examples check-docs leakbench poolbench demo request-path record-results check
 
 all: help
 
@@ -16,6 +16,7 @@ help:
 		'make install      # copy control + script into $$SHAREDIR/extension (needs pg_config)' \
 		'make test         # isolation tests against DATABASE_URL' \
 		'make test-upgrade # 0.1.0 → 0.6.0 (SQL-only; CREATE EXTENSION if compose is up)' \
+		'make test-dump    # pg_dump / restore catalog + registered table' \
 		'make examples     # refresh examples/*.sql.out from live SQL' \
 		'make check-docs   # living-docs gate: versions, changelog, reference' \
 		'make leakbench    # IDOR / owner FORCE / open SELECT' \
@@ -23,7 +24,7 @@ help:
 		'make demo         # HTTP IDOR demo on :18080' \
 		'make request-path # HTTP POST/GET via recipe + PgBouncer; IDOR → 404' \
 		'make record-results  # write bench/results (JSON, SVG, PNG, RESULTS.md)' \
-		'make check        # test + test-upgrade + examples + check-docs + leakbench + poolbench + request-path'
+		'make check        # test + test-upgrade + test-dump + examples + check-docs + leakbench + poolbench + request-path'
 
 sql-script: sql/$(EXTENSION)--$(EXTVERSION).sql
 
@@ -46,6 +47,9 @@ test:
 test-upgrade:
 	DATABASE_URL='$(DATABASE_URL)' bash scripts/test-upgrade.sh
 
+test-dump:
+	DATABASE_URL='$(DATABASE_URL)' bash scripts/test-dump.sh
+
 examples:
 	DATABASE_URL='$(DATABASE_URL)' bash scripts/run-examples.sh
 
@@ -67,4 +71,4 @@ request-path:
 record-results:
 	DATABASE_URL='$(DATABASE_URL)' python3 bench/record.py
 
-check: test test-upgrade examples check-docs leakbench poolbench request-path
+check: test test-upgrade test-dump examples check-docs leakbench poolbench request-path

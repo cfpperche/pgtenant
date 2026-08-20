@@ -37,6 +37,8 @@ jobs:
         run: bash scripts/test.sh
       - name: Upgrade 0.1.0 to 0.6.0
         run: bash scripts/test-upgrade.sh
+      - name: Dump and restore
+        run: bash scripts/test-dump.sh
       - name: Refresh example output
         run: bash scripts/run-examples.sh
       - name: Example output must match git

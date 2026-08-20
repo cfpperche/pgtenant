@@ -30,6 +30,27 @@ psql -c "CREATE EXTENSION pgtenant;"
 `relocatable = false`. Catalog rows are marked with `pg_extension_config_dump`
 so they survive dump/restore of the extension.
 
+## Backup and restore
+
+Do not `DROP SCHEMA tenant CASCADE` to restore. That deletes tenants.
+
+**SQL-only:** objects are ordinary. `pg_dump` / `psql` (or `pg_restore`) of
+the database is enough. The catalog and registered application tables come
+back as normal table data.
+
+**CREATE EXTENSION:** `pg_dump` emits `CREATE EXTENSION pgtenant` plus the
+config-dumped catalog (`tenants`, memberships, `registered_tables`, …).
+The destination cluster must have the same extension files in `SHAREDIR`.
+Application tables are dumped beside the extension, not inside it.
+
+```bash
+pg_dump "$DATABASE_URL" --no-owner --no-acl -f backup.sql
+psql "$RESTORE_URL" -v ON_ERROR_STOP=1 -f backup.sql
+```
+
+`make test-dump` round-trips a bootstrapped tenant and one registered
+`dump_orders` row (`acme-secret`) on both install paths.
+
 ## Upgrade
 
 Do **not** `DROP SCHEMA tenant CASCADE` to pick up a new version. That deletes

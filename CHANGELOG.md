@@ -11,6 +11,10 @@ below disagree.
 
 ## [Unreleased]
 
+### Added
+
+- `make test-dump`: `pg_dump` / restore of a bootstrapped tenant and a registered table. Catalog rows, membership, and the isolated order survive. SQL-only always; `CREATE EXTENSION` when compose is up.
+
 ## [0.6.0] - 2026-08-20
 
 ### Added
