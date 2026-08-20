@@ -5,7 +5,7 @@ PG_CONFIG ?= pg_config
 # Matches docker-compose.yml (host port 55432).
 DATABASE_URL ?= postgres://pgtenant:pgtenant@127.0.0.1:55432/pgtenant
 
-.PHONY: all help sql-script install test test-upgrade examples check-docs leakbench demo record-results check
+.PHONY: all help sql-script install test test-upgrade examples check-docs leakbench poolbench demo record-results check
 
 all: help
 
@@ -17,10 +17,11 @@ help:
 		'make test-upgrade # 0.1.0 → 0.2.0 (SQL-only; CREATE EXTENSION if compose is up)' \
 		'make examples     # refresh examples/*.sql.out from live SQL' \
 		'make check-docs   # living-docs gate: versions, changelog, reference' \
-		'make leakbench    # appfilter vs pgtenant leak counts (fault injector)' \
-		'make demo         # HTTP forgotten-filter demo on :18080' \
+		'make leakbench    # IDOR / owner FORCE / open SELECT' \
+		'make poolbench    # PgBouncer transaction pool: SET vs SET LOCAL' \
+		'make demo         # HTTP IDOR demo on :18080' \
 		'make record-results  # write bench/results (JSON, SVG, PNG, RESULTS.md)' \
-		'make check        # test + test-upgrade + examples + check-docs + leakbench'
+		'make check        # test + test-upgrade + examples + check-docs + leakbench + poolbench'
 
 sql-script: sql/$(EXTENSION)--$(EXTVERSION).sql
 
@@ -52,10 +53,13 @@ check-docs:
 leakbench:
 	DATABASE_URL='$(DATABASE_URL)' python3 bench/leakbench.py
 
+poolbench:
+	DATABASE_URL='$(DATABASE_URL)' python3 bench/poolbench.py
+
 demo:
 	DATABASE_URL='$(DATABASE_URL)' python3 bench/demo.py
 
 record-results:
 	DATABASE_URL='$(DATABASE_URL)' python3 bench/record.py
 
-check: test test-upgrade examples check-docs leakbench
+check: test test-upgrade examples check-docs leakbench poolbench

@@ -11,6 +11,10 @@ below disagree.
 
 ## [Unreleased]
 
+### Added
+
+- Poolbench (`make poolbench`): PgBouncer transaction pooling with `default_pool_size=1`. Session `SET` leaks the previous tenant to the next client on the same backend; `tenant.set_context` (`SET LOCAL`) does not.
+
 ## [0.2.0] - 2026-08-20
 
 ### Added

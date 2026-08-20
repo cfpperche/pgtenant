@@ -13,7 +13,8 @@ Headline is **IDOR**, not a dropped `WHERE`.
 
 ```bash
 make leakbench
-make demo   # then curl /orders?mode=appfilter and /orders?mode=pgtenant
+make poolbench   # needs compose pgbouncer on :56432
+make demo        # curl /idor?mode=appfilter|pgtenant
 make record-results   # refresh bench/results (JSON + SVG + PNG)
 ```
 

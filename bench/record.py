@@ -293,10 +293,26 @@ def main() -> int:
         json.dumps(demo["pgtenant"], indent=2) + "\n"
     )
     screenshot_html(OUT / "leakbench.html", OUT / "leakbench.png")
+
+    import poolbench  # noqa: E402
+
+    pool = poolbench.run()
+    if pool["session_set"]["leaks"] != 1 or pool["set_local"]["leaks"] != 0:
+        print("FAIL: poolbench invariants", json.dumps(pool, indent=2), file=sys.stderr)
+        return 1
+    poolbench.write_artifacts(pool, OUT)
+    results_md = (OUT / "RESULTS.md").read_text()
+    results_md += "\n" + (OUT / "poolbench.md").read_text()
+    (OUT / "RESULTS.md").write_text(results_md)
+
     print(f"wrote {OUT}")
     print(
         f"appfilter leaks={data['appfilter']['leaks']} "
         f"pgtenant leaks={data['pgtenant']['leaks']}"
+    )
+    print(
+        f"poolbench session SET leaks={pool['session_set']['leaks']} "
+        f"SET LOCAL leaks={pool['set_local']['leaks']}"
     )
     return 0
 

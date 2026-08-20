@@ -45,6 +45,14 @@ jobs:
         run: bash scripts/check-docs.sh
       - name: Leakbench
         run: python3 bench/leakbench.py
+      - name: PgBouncer poolbench
+        run: |
+          docker run -d --name pgtenant_pgbouncer --network host \
+            -v "$PWD/bench/pgbouncer/pgbouncer.ci.ini:/etc/pgbouncer/pgbouncer.ini:ro" \
+            -v "$PWD/bench/pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt:ro" \
+            edoburu/pgbouncer:v1.24.1-p1
+          export PGB_URL=postgres://pgtenant_app:app@127.0.0.1:6432/pgtenant
+          python3 bench/poolbench.py
 
   docs:
     name: living-docs

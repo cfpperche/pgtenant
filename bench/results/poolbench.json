@@ -1,0 +1,32 @@
+{
+  "headline": "pgbouncer_transaction_pool",
+  "pool_mode": "transaction",
+  "default_pool_size": 1,
+  "pgb_url": "127.0.0.1:56432/pgtenant",
+  "session_set": {
+    "same_backend": true,
+    "pid_first": "68",
+    "pid_second": "68",
+    "guc_first": "61ec22bd-62d0-4752-a60e-eba900cfcf9e",
+    "guc_second": "61ec22bd-62d0-4752-a60e-eba900cfcf9e",
+    "titles_first": [
+      "acme-secret"
+    ],
+    "titles_second": [
+      "acme-secret"
+    ],
+    "leaks": 1
+  },
+  "set_local": {
+    "same_backend": true,
+    "pid_first": "68",
+    "pid_second": "68",
+    "guc_first": "61ec22bd-62d0-4752-a60e-eba900cfcf9e",
+    "guc_second": "",
+    "titles_first": [
+      "acme-secret"
+    ],
+    "titles_second": [],
+    "leaks": 0
+  }
+}

@@ -107,6 +107,29 @@ print(f"recorded leakbench ok (appfilter={app} pgtenant={rls})")
 PY
 fi
 
+pool=bench/results/poolbench.json
+if [[ ! -f "$pool" ]]; then
+  err "missing $pool — run: make record-results"
+else
+  python3 - "$pool" <<'PY' || err "bench/results/poolbench.json failed invariants"
+import json, sys
+p = sys.argv[1]
+data = json.load(open(p))
+sess = data["session_set"]
+loc = data["set_local"]
+if sess.get("leaks") != 1:
+    print(f"{p}: session SET leaks={sess.get('leaks')}, want 1", file=sys.stderr)
+    sys.exit(1)
+if loc.get("leaks") != 0:
+    print(f"{p}: SET LOCAL leaks={loc.get('leaks')}, want 0", file=sys.stderr)
+    sys.exit(1)
+if not sess.get("same_backend") or not loc.get("same_backend"):
+    print(f"{p}: expected the same server backend (pool_size=1)", file=sys.stderr)
+    sys.exit(1)
+print("recorded poolbench ok (SET leaks, SET LOCAL does not)")
+PY
+fi
+
 if [[ "$fail" -ne 0 ]]; then
   echo "living docs check failed" >&2
   exit 1

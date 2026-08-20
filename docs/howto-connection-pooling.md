@@ -26,3 +26,22 @@ statement on a different server connection.
 
 `test/sql/06_set_local.sql` commits, then asserts `current_tenant_id()` is
 NULL and that `SELECT` returns no rows.
+
+## Proof: `make poolbench`
+
+Compose runs PgBouncer in **transaction** mode with **one** server connection.
+Two `psql` clients, same backend pid:
+
+| | Second client sees `acme-secret` |
+|---|---|
+| Session `set_config(..., false)` | yes |
+| `tenant.set_context` (`SET LOCAL`) | no |
+
+```bash
+docker compose up -d --wait
+export DATABASE_URL=postgres://pgtenant:pgtenant@127.0.0.1:55432/pgtenant
+export PGB_URL=postgres://pgtenant_app:app@127.0.0.1:56432/pgtenant
+make poolbench
+```
+
+Recorded output: [bench/results/poolbench.md](../bench/results/poolbench.md).

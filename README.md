@@ -52,6 +52,9 @@ curl -s 'http://127.0.0.1:18080/idor?mode=appfilter'   # titles: ["acme-secret"]
 curl -s 'http://127.0.0.1:18080/idor?mode=pgtenant'    # titles: []
 ```
 
+PgBouncer transaction pooling (same server backend, next client): session `SET`
+leaks; `set_context` does not — [poolbench](bench/results/poolbench.md).
+
 Transaction helpers for pgx, psycopg, and node-pg: [recipes/](recipes/README.md).
 CI helper: `SELECT tenant.assert_isolated('orders', :other_tenant_id);` after
 `set_context`.
