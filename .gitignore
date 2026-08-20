@@ -3,3 +3,6 @@ sql/pgtenant--*.sql
 *.o
 results/
 tmp_check/
+__pycache__/
+*.pyc
+.venv/
