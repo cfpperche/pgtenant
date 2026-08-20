@@ -1,20 +1,67 @@
 {
   "recorded_at": "2026-08-20",
-  "recorded_at_utc": "2026-08-20T17:58:36Z",
+  "recorded_at_utc": "2026-08-20T18:05:29Z",
   "postgres_version": "18.6 (Debian 18.6-1.pgdg13+2)",
-  "reads": 100,
-  "fault_every": 10,
+  "headline": "idor_read",
   "secret_title": "acme-secret",
   "appfilter": {
-    "rows": 10,
-    "leaks": 10
+    "rows": 1,
+    "leaks": 1
   },
   "pgtenant": {
     "rows": 0,
     "leaks": 0
   },
+  "scenarios": {
+    "idor_read": {
+      "why": "WHERE id = $other_tenant_order_id (IDOR). Reviewers still see a filter.",
+      "appfilter": {
+        "rows": 1,
+        "leaks": 1
+      },
+      "pgtenant": {
+        "rows": 0,
+        "leaks": 0
+      }
+    },
+    "idor_write": {
+      "why": "UPDATE ... WHERE id = $other_tenant_order_id. Appfilter corrupts; RLS updates 0.",
+      "appfilter": {
+        "rows": 1,
+        "leaks": 1
+      },
+      "pgtenant": {
+        "rows": 0,
+        "leaks": 0
+      }
+    },
+    "owner_scan": {
+      "why": "table owner SELECT * with no context. FORCE RLS is what register_table adds.",
+      "appfilter": {
+        "rows": 1,
+        "leaks": 1
+      },
+      "pgtenant": {
+        "rows": 0,
+        "leaks": 0
+      }
+    },
+    "open_select": {
+      "why": "control: SELECT * with no WHERE. Obvious; not the headline.",
+      "appfilter": {
+        "rows": 1,
+        "leaks": 1
+      },
+      "pgtenant": {
+        "rows": 0,
+        "leaks": 0
+      }
+    }
+  },
   "demo": {
     "appfilter": {
+      "scenario": "idor_read",
+      "query": "SELECT ... WHERE id = $acme_order_id",
       "mode": "appfilter",
       "titles": [
         "acme-secret"
@@ -22,6 +69,8 @@
       "count": 1
     },
     "pgtenant": {
+      "scenario": "idor_read",
+      "query": "SELECT ... WHERE id = $acme_order_id",
       "mode": "pgtenant",
       "titles": [],
       "count": 0

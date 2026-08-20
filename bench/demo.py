@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""HTTP demo of forgotten-filter reads: appfilter leaks, pgtenant does not.
-
-Same two backends as leakbench.py. Start:
+"""HTTP demo. Headline is IDOR (GET-by-id of another tenant's row).
 
     DATABASE_URL=postgres://pgtenant:pgtenant@127.0.0.1:55432/pgtenant \\
       python3 bench/demo.py
 
-Then:
+    curl -s 'http://127.0.0.1:18080/idor?mode=appfilter'
+    curl -s 'http://127.0.0.1:18080/idor?mode=pgtenant'
 
-    curl -s 'http://127.0.0.1:18080/orders?mode=appfilter'
-    curl -s 'http://127.0.0.1:18080/orders?mode=pgtenant'
+/orders is the obvious SELECT * (control), not the headline.
 """
 from __future__ import annotations
 
@@ -35,6 +33,33 @@ def ensure_setup() -> dict[str, str]:
     return _ids
 
 
+def titles_open(mode: str, ids: dict[str, str]) -> list[str]:
+    if mode == "appfilter":
+        out = leakbench.psql(
+            """
+            SET ROLE pgtenant_owner;
+            SELECT title FROM public.bench_orders_app;
+            RESET ROLE;
+            """
+        )
+        return leakbench._lines(out)
+    out = leakbench.psql(
+        f"""
+        SET ROLE pgtenant_app;
+        BEGIN;
+        SELECT tenant.set_context(
+          '{ids["beta_t"]}'::uuid,
+          '{ids["beta_w"]}'::uuid,
+          '{ids["beta_p"]}'::uuid
+        );
+        SELECT title FROM public.bench_orders_rls;
+        COMMIT;
+        RESET ROLE;
+        """
+    )
+    return leakbench._lines(out)
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt: str, *args) -> None:
         sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
@@ -56,24 +81,48 @@ class Handler(BaseHTTPRequestHandler):
                 200,
                 {
                     "ok": True,
-                    "orders": "/orders?mode=appfilter|pgtenant",
+                    "idor": "/idor?mode=appfilter|pgtenant",
+                    "open_select": "/orders?mode=appfilter|pgtenant",
                     "setup": "POST /setup",
                 },
             )
             return
-        if path != "/orders":
-            self._send(404, {"error": "not found"})
-            return
         mode = (qs.get("mode") or ["appfilter"])[0]
-        ids = ensure_setup()
-        if mode == "appfilter":
-            titles = leakbench.titles_appfilter_forgotten(ids)
-        elif mode == "pgtenant":
-            titles = leakbench.titles_pgtenant_forgotten(ids)
-        else:
+        if mode not in ("appfilter", "pgtenant"):
             self._send(400, {"error": "mode must be appfilter or pgtenant"})
             return
-        self._send(200, {"mode": mode, "titles": titles, "count": len(titles)})
+        ids = ensure_setup()
+        if path == "/idor":
+            titles = (
+                leakbench.titles_appfilter_idor(ids)
+                if mode == "appfilter"
+                else leakbench.titles_pgtenant_idor(ids)
+            )
+            self._send(
+                200,
+                {
+                    "scenario": "idor_read",
+                    "query": "SELECT ... WHERE id = $acme_order_id",
+                    "mode": mode,
+                    "titles": titles,
+                    "count": len(titles),
+                },
+            )
+            return
+        if path == "/orders":
+            titles = titles_open(mode, ids)
+            self._send(
+                200,
+                {
+                    "scenario": "open_select",
+                    "query": "SELECT * (no WHERE)",
+                    "mode": mode,
+                    "titles": titles,
+                    "count": len(titles),
+                },
+            )
+            return
+        self._send(404, {"error": "not found"})
 
     def do_POST(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
@@ -89,8 +138,8 @@ def main() -> int:
     ensure_setup()
     httpd = ThreadingHTTPServer((HOST, PORT), Handler)
     print(f"pgtenant leak demo http://{HOST}:{PORT}", flush=True)
-    print(f"  curl -s 'http://{HOST}:{PORT}/orders?mode=appfilter'", flush=True)
-    print(f"  curl -s 'http://{HOST}:{PORT}/orders?mode=pgtenant'", flush=True)
+    print(f"  curl -s 'http://{HOST}:{PORT}/idor?mode=appfilter'", flush=True)
+    print(f"  curl -s 'http://{HOST}:{PORT}/idor?mode=pgtenant'", flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

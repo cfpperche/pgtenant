@@ -2,10 +2,14 @@
 
 Shared scorer: `leak_count(tenant_ids, reader_tenant_id)` in `leakbench.py`.
 
-| Backend | Read | Fault |
+Headline is **IDOR**, not a dropped `WHERE`.
+
+| Scenario | Query | Why it is not a tautology |
 |---|---|---|
-| `appfilter` | `SELECT … WHERE tenant_id = :beta` | every 10th read omits `WHERE` |
-| `pgtenant` | `BEGIN; set_context(beta); SELECT …; COMMIT` as `pgtenant_app` | no tenant `WHERE` to drop; RLS holds |
+| `idor_read` | `SELECT … WHERE id = $foreign` | Filter exists; wrong column. Passes review. |
+| `idor_write` | `UPDATE … WHERE id = $foreign` | Same IDOR on writes. |
+| `owner_scan` | owner `SELECT *`, no context | DIY RLS without FORCE is a no-op for the owner. |
+| `open_select` | `SELECT *` | Control. Obvious. Not the headline. |
 
 ```bash
 make leakbench

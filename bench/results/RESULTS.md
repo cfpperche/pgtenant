@@ -2,30 +2,33 @@
 
 Checked-in run, not CI live output. Re-record with `make record-results`.
 
+The headline is **IDOR** (`WHERE id = $other_tenant_row`). That query still has
+a filter; it is the wrong column. `open_select` is the tautology, kept as a
+control.
+
 | | |
 |---|---|
 | Recorded | 2026-08-20 |
 | PostgreSQL | 18.6 (Debian 18.6-1.pgdg13+2) |
-| Reads | 100 |
-| Fault | every 10th application `WHERE tenant_id` dropped |
+| Headline | `idor_read` |
 
-## Leak counts
+## Scenarios
 
-| Backend | Leaked rows | Rows returned |
-|---|---:|---:|
-| appfilter (application `WHERE` only) | **10** | 10 |
-| pgtenant (`set_context` + RLS) | **0** | 0 |
+| Scenario | appfilter leaks | pgtenant leaks | Why |
+|---|---:|---:|---|
+| `idor_read` ← headline | 1 | 0 | WHERE id = $other_tenant_order_id (IDOR). Reviewers still see a filter. |
+| `idor_write` | 1 | 0 | UPDATE ... WHERE id = $other_tenant_order_id. Appfilter corrupts; RLS updates 0. |
+| `owner_scan` | 1 | 0 | table owner SELECT * with no context. FORCE RLS is what register_table adds. |
+| `open_select` | 1 | 0 | control: SELECT * with no WHERE. Obvious; not the headline. |
 
-The fault injector omits `WHERE tenant_id` on 10 of 100 reads. Each of those
-reads returns the other tenant's order (`acme-secret`) on appfilter.
-pgtenant runs the same unfiltered `SELECT` after `set_context` and returns none.
+## IDOR demo (`curl`)
 
-## Forgotten-filter demo (`curl`)
-
-`GET /orders?mode=appfilter`
+`GET /idor?mode=appfilter`
 
 ```json
 {
+  "scenario": "idor_read",
+  "query": "SELECT ... WHERE id = $acme_order_id",
   "mode": "appfilter",
   "titles": [
     "acme-secret"
@@ -34,10 +37,12 @@ pgtenant runs the same unfiltered `SELECT` after `set_context` and returns none.
 }
 ```
 
-`GET /orders?mode=pgtenant`
+`GET /idor?mode=pgtenant`
 
 ```json
 {
+  "scenario": "idor_read",
+  "query": "SELECT ... WHERE id = $acme_order_id",
   "mode": "pgtenant",
   "titles": [],
   "count": 0

@@ -76,6 +76,10 @@ p = sys.argv[1]
 data = json.load(open(p))
 app = data["appfilter"]["leaks"]
 rls = data["pgtenant"]["leaks"]
+headline = data.get("headline", "idor_read")
+if headline != "idor_read":
+    print(f"{p}: headline={headline!r}, want idor_read", file=sys.stderr)
+    sys.exit(1)
 if rls != 0:
     print(f"{p}: pgtenant leaks={rls}, want 0", file=sys.stderr)
     sys.exit(1)

@@ -1,4 +1,6 @@
 {
+  "scenario": "idor_read",
+  "query": "SELECT ... WHERE id = $acme_order_id",
   "mode": "pgtenant",
   "titles": [],
   "count": 0
