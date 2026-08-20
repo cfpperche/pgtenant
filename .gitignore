@@ -1,4 +1,3 @@
-sql/pgtenant--*.sql
 .psql_history
 *.o
 /tmp_check/

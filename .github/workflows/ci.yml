@@ -35,6 +35,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
       - name: Isolation tests
         run: bash scripts/test.sh
+      - name: Upgrade 0.1.0 to 0.2.0
+        run: bash scripts/test-upgrade.sh
       - name: Refresh example output
         run: bash scripts/run-examples.sh
       - name: Example output must match git

@@ -1,4 +1,4 @@
--- pgtenant 0.1.0
+-- pgtenant 0.2.0
 -- Tenant and workspace isolation for PostgreSQL.
 -- SQL-only: load with psql -f sql/pgtenant.sql, or via CREATE EXTENSION pgtenant.
 

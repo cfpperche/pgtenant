@@ -32,16 +32,34 @@ so they survive dump/restore of the extension.
 
 ## Upgrade
 
-Version lives in `pgtenant.control`. From 0.1.0 onward, ship
-`sql/pgtenant--<old>--<new>.sql` and:
+Do **not** `DROP SCHEMA tenant CASCADE` to pick up a new version. That deletes
+tenants.
 
-```sql
-ALTER EXTENSION pgtenant UPDATE;
+**SQL-only** (same files the migrator already runs):
+
+```bash
+# first install
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/pgtenant--0.1.0.sql
+# later
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/pgtenant--0.1.0--0.2.0.sql
 ```
 
-SQL-only installs re-apply by dropping `schema tenant CASCADE` only when you
-accept data loss, or by running numbered upgrade scripts (same files) by hand.
-A migrator is the expected wrapper.
+New databases can load current `sql/pgtenant.sql` (0.2.0) in one shot.
+
+**CREATE EXTENSION** (self-hosted, after `make install` copied every
+`sql/pgtenant--*.sql` into `SHAREDIR/extension`):
+
+```sql
+-- existing 0.1.0 install
+ALTER EXTENSION pgtenant UPDATE;          -- to default_version (0.2.0)
+-- or
+ALTER EXTENSION pgtenant UPDATE TO '0.2.0';
+```
+
+`make test-upgrade` loads 0.1.0, applies the script, and checks that a
+bootstrapped tenant row is still there and `tenant.assert_isolated` exists.
+When the compose container is up it also runs `CREATE EXTENSION VERSION '0.1.0'`
+then `ALTER EXTENSION UPDATE`.
 
 ## Docker (development)
 

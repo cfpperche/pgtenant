@@ -13,12 +13,13 @@ imports this file.
 docker compose up -d --wait
 export DATABASE_URL=postgres://pgtenant:pgtenant@127.0.0.1:55432/pgtenant
 make test          # isolation tests as NOBYPASSRLS roles
+make test-upgrade  # 0.1.0 → 0.2.0; catalog rows must survive
 make examples      # regenerate examples/*.sql.out
 make check-docs    # versions + CHANGELOG + docs/reference.md vs SQL
-make leakbench     # appfilter vs pgtenant with a dropped WHERE
+make leakbench     # IDOR / owner FORCE / open SELECT
 make demo          # curl demo on :18080
 make record-results  # write bench/results (JSON, SVG, PNG, RESULTS.md)
-make check         # test + examples + check-docs + leakbench
+make check         # test + test-upgrade + examples + check-docs + leakbench
 ```
 
 CI: `.github/workflows/ci.yml` (Postgres 16/17/18). A change is not done until

@@ -65,7 +65,9 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/pgtenant.sql
 Self-hosted with PGXS: `make sql-script && make install`, then
 `CREATE EXTENSION pgtenant`.
 
-PostgreSQL 16+. Details: [docs/howto-install.md](docs/howto-install.md).
+PostgreSQL 16+. Current version **0.2.0**. From 0.1.0, do not drop the schema —
+run `sql/pgtenant--0.1.0--0.2.0.sql` or `ALTER EXTENSION pgtenant UPDATE`.
+Details: [docs/howto-install.md](docs/howto-install.md).
 
 ## Documentation
 

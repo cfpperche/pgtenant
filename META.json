@@ -2,7 +2,7 @@
    "name": "pgtenant",
    "abstract": "Tenant and workspace isolation for PostgreSQL",
    "description": "SQL-first PostgreSQL extension that isolates tenant and workspace data with session context, membership checks, and generated row-level security.",
-   "version": "0.1.0",
+   "version": "0.2.0",
    "maintainer": ["Carlos Perche <cfpperche@gmail.com>"],
    "license": "postgresql",
    "provides": {
@@ -10,7 +10,7 @@
          "abstract": "Tenant and workspace isolation for PostgreSQL",
          "file": "sql/pgtenant.sql",
          "docfile": "README.md",
-         "version": "0.1.0"
+         "version": "0.2.0"
       }
    },
    "prereqs": {

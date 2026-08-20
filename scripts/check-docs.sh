@@ -29,6 +29,14 @@ fi
 if ! grep -q "^## \[${control_version}\]" CHANGELOG.md; then
   err "CHANGELOG.md must contain ## [${control_version}] for the current version"
 fi
+if [[ "$control_version" != "0.1.0" ]]; then
+  if ! ls sql/pgtenant--*--"${control_version}".sql >/dev/null 2>&1; then
+    err "missing sql/pgtenant--<old>--${control_version}.sql upgrade script"
+  fi
+  if [[ ! -f sql/pgtenant--0.1.0.sql ]]; then
+    err "missing frozen sql/pgtenant--0.1.0.sql (needed to test upgrades)"
+  fi
+fi
 
 # Public API = CREATE FUNCTION tenant.<name> in the canonical SQL file.
 # Internal trigger is tenant.enforce_scope — still documented.

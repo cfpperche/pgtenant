@@ -1,11 +1,11 @@
 EXTENSION  = pgtenant
-EXTVERSION = 0.1.0
+EXTVERSION = 0.2.0
 PG_CONFIG ?= pg_config
 
 # Matches docker-compose.yml (host port 55432).
 DATABASE_URL ?= postgres://pgtenant:pgtenant@127.0.0.1:55432/pgtenant
 
-.PHONY: all help sql-script install test examples check-docs leakbench demo record-results check
+.PHONY: all help sql-script install test test-upgrade examples check-docs leakbench demo record-results check
 
 all: help
 
@@ -14,12 +14,13 @@ help:
 		'make sql-script   # build sql/$(EXTENSION)--$(EXTVERSION).sql for CREATE EXTENSION' \
 		'make install      # copy control + script into $$SHAREDIR/extension (needs pg_config)' \
 		'make test         # isolation tests against DATABASE_URL' \
+		'make test-upgrade # 0.1.0 → 0.2.0 (SQL-only; CREATE EXTENSION if compose is up)' \
 		'make examples     # refresh examples/*.sql.out from live SQL' \
 		'make check-docs   # living-docs gate: versions, changelog, reference' \
 		'make leakbench    # appfilter vs pgtenant leak counts (fault injector)' \
 		'make demo         # HTTP forgotten-filter demo on :18080' \
 		'make record-results  # write bench/results (JSON, SVG, PNG, RESULTS.md)' \
-		'make check        # test + examples + check-docs + leakbench'
+		'make check        # test + test-upgrade + examples + check-docs + leakbench'
 
 sql-script: sql/$(EXTENSION)--$(EXTVERSION).sql
 
@@ -28,16 +29,19 @@ sql/$(EXTENSION)--$(EXTVERSION).sql: sql/$(EXTENSION).sql
 		'-- complain if script is sourced in psql, rather than via CREATE EXTENSION' \
 		'\echo Use "CREATE EXTENSION pgtenant" to load this file. \quit' \
 		'' > $@
-	@cat sql/$(EXTENSION).sql >> $@
+	@sed '/^CREATE SCHEMA IF NOT EXISTS tenant;/d' sql/$(EXTENSION).sql >> $@
 
 install: sql-script
 	@dir="$$($(PG_CONFIG) --sharedir)/extension"; \
 	  cp pgtenant.control "$$dir/"; \
-	  cp sql/$(EXTENSION)--$(EXTVERSION).sql "$$dir/"; \
+	  cp sql/$(EXTENSION)--*.sql "$$dir/"; \
 	  echo "installed $(EXTENSION) $(EXTVERSION) -> $$dir"
 
 test:
 	DATABASE_URL='$(DATABASE_URL)' bash scripts/test.sh
+
+test-upgrade:
+	DATABASE_URL='$(DATABASE_URL)' bash scripts/test-upgrade.sh
 
 examples:
 	DATABASE_URL='$(DATABASE_URL)' bash scripts/run-examples.sh
@@ -54,4 +58,4 @@ demo:
 record-results:
 	DATABASE_URL='$(DATABASE_URL)' python3 bench/record.py
 
-check: test examples check-docs leakbench
+check: test test-upgrade examples check-docs leakbench

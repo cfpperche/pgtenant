@@ -11,14 +11,16 @@ below disagree.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-08-20
+
 ### Added
 
 - `tenant.assert_isolated(rel, other_tenant_id)` — fail if the current context can see another tenant's rows on a registered table. Exercised as `pgtenant_app` in `test/sql/08_assert_isolated.sql`.
-- Leakbench (`bench/leakbench.py`, `make leakbench`): same orders workload with an application `WHERE tenant_id` backend versus pgtenant `set_context` + RLS. A fault injector drops the application predicate; pgtenant leak count is 0 and appfilter is not.
-- HTTP demo (`bench/demo.py`, `make demo`) of that forgotten-filter contrast, curl-able as `/orders?mode=appfilter` and `/orders?mode=pgtenant`.
+- Upgrade path from 0.1.0: `sql/pgtenant--0.1.0--0.2.0.sql` (SQL-only) and `ALTER EXTENSION pgtenant UPDATE` (CREATE EXTENSION). Catalog rows survive. `make test-upgrade`.
+- Leakbench (`make leakbench`): IDOR read/write, table-owner FORCE RLS, open `SELECT *` as a labeled control. Recorded results in `bench/results/`.
+- HTTP demo (`make demo`): `GET /idor?mode=appfilter|pgtenant`.
 - Copy-paste transaction helpers for pgx, psycopg 3, and node-pg under `recipes/`.
-- Recorded leakbench in-tree: `make record-results` writes `bench/results/` (JSON, Markdown, SVG, PNG from Chrome).
-- Leakbench headline is IDOR (`WHERE id = $foreign`), plus UPDATE-by-id and table-owner FORCE RLS. Open `SELECT *` is a labeled control, not the story.
+- `make record-results` writes JSON, Markdown, SVG, and a Chrome PNG of the last run.
 
 ## [0.1.0] - 2026-08-20
 
@@ -32,5 +34,6 @@ below disagree.
 - Isolation tests that run as a `NOBYPASSRLS` role, including cross-tenant, cross-workspace, foreign `tenant_id` insert, context leak after `COMMIT`, and table-owner FORCE RLS.
 - Living documentation: `docs/` (Diátaxis), executable `examples/*.sql` with committed `.out` files, and `scripts/check-docs.sh`.
 
-[unreleased]: https://github.com/cfpperche/pgtenant/compare/v0.1.0...HEAD
+[unreleased]: https://github.com/cfpperche/pgtenant/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/cfpperche/pgtenant/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/cfpperche/pgtenant/releases/tag/v0.1.0

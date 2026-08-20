@@ -14,6 +14,7 @@ fi
 psql=(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 --no-psqlrc -X -q -t -A)
 
 echo ">> loading sql/pgtenant.sql"
+"${psql[@]}" -c "DROP EXTENSION IF EXISTS pgtenant CASCADE;" || true
 "${psql[@]}" -c "DROP SCHEMA IF EXISTS tenant CASCADE;"
 "${psql[@]}" -c "DROP TABLE IF EXISTS public.orders, public.invoices, public.notes, public.bench_orders_app, public.bench_orders_rls;"
 "${psql[@]}" -f sql/pgtenant.sql

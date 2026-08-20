@@ -89,7 +89,7 @@ workspace, principal, and owner memberships.
 - policy `pgtenant_isolation` (`USING` + `WITH CHECK`)
 - trigger `pgtenant_enforce_scope` calling `tenant.enforce_scope()`
 
-Column names in 0.1.0 are fixed: `tenant_id`, `workspace_id`.
+Column names are fixed since 0.1.0: `tenant_id`, `workspace_id`.
 
 ### `tenant.unregister_table(rel regclass)`
 
@@ -97,7 +97,7 @@ Drops the policy and trigger. Leaves the columns.
 
 ### `tenant.assert_isolated(rel regclass, other_tenant_id uuid)`
 
-Call after `set_context`. Counts rows on a **registered** table whose
+Added in 0.2.0. Call after `set_context`. Counts rows on a **registered** table whose
 `tenant_id` is `other_tenant_id`. Raises `42501` if any are visible, or if
 there is no tenant context. Raises `22023` if `other_tenant_id` equals the
 current tenant, if `rel` is not registered, or if arguments are NULL.
