@@ -161,6 +161,24 @@ current tenant, if `rel` is not registered, or if arguments are NULL.
 Runs as `SECURITY INVOKER` so the caller's RLS applies. Use it from the
 application role in CI: set context to tenant B, assert B cannot see tenant A.
 
+### `tenant.assert_schema_isolated(nsp name, except_rel regclass[] DEFAULT '{}')`
+
+Added in 0.5.0. Call from CI as the application role after migrations. Every
+ordinary table (and partitioned parent) in `nsp` must either:
+
+- be listed in `except_rel` (global tables: `schema_migrations`, …), or
+- appear in `tenant.registered_tables` **and** still have `ENABLE` +
+  `FORCE ROW LEVEL SECURITY`, policy `pgtenant_isolation`, and trigger
+  `pgtenant_enforce_scope`
+
+`ENABLE ROW LEVEL SECURITY` without `FORCE` is not enough: the table owner
+is exempt. A new `CREATE TABLE` that skipped `register_table` fails the
+assert. Unregistering or `ALTER TABLE … NO FORCE ROW LEVEL SECURITY` also
+fails it.
+
+Raises `42501` with one line per problem. Raises `22023` if `nsp` is missing
+or the schema does not exist. Does not require tenant context.
+
 ### `tenant.enforce_scope()`
 
 Trigger function. Not called directly. Fills NULL `tenant_id` / `workspace_id`

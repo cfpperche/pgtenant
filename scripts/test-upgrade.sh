@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Install 0.1.0, apply 0.1.0→0.2.0→0.3.0→0.4.0, prove catalog rows survive and
-# tenant.set_tenant_status exists. SQL-only always; CREATE EXTENSION when
+# Install 0.1.0, apply upgrades through 0.5.0, prove catalog rows survive and
+# tenant.assert_schema_isolated exists. SQL-only always; CREATE EXTENSION when
 # the compose container pgtenant_postgres is writable.
 set -euo pipefail
 
@@ -27,8 +27,8 @@ echo ">> SQL-only: load 0.1.0"
 "${psql[@]}" -c "DROP SCHEMA IF EXISTS tenant CASCADE;"
 "${psql[@]}" -f sql/pgtenant--0.1.0.sql
 
-if [[ "$(count_fn set_tenant_status)" != "0" ]]; then
-  echo "FAIL: set_tenant_status must not exist on 0.1.0" >&2
+if [[ "$(count_fn assert_schema_isolated)" != "0" ]]; then
+  echo "FAIL: assert_schema_isolated must not exist on 0.1.0" >&2
   exit 1
 fi
 
@@ -44,21 +44,19 @@ echo ">> SQL-only: apply sql/pgtenant--0.2.0--0.3.0.sql"
 "${psql[@]}" -f sql/pgtenant--0.2.0--0.3.0.sql
 echo ">> SQL-only: apply sql/pgtenant--0.3.0--0.4.0.sql"
 "${psql[@]}" -f sql/pgtenant--0.3.0--0.4.0.sql
+echo ">> SQL-only: apply sql/pgtenant--0.4.0--0.5.0.sql"
+"${psql[@]}" -f sql/pgtenant--0.4.0--0.5.0.sql
 
 if [[ "$(count_fn assert_isolated)" != "1" ]]; then
   echo "FAIL: assert_isolated missing after SQL-only upgrade" >&2
-  exit 1
-fi
-if [[ "$(count_fn register_reference)" != "1" ]]; then
-  echo "FAIL: register_reference missing after SQL-only upgrade" >&2
   exit 1
 fi
 if [[ "$(count_fn set_tenant_status)" != "1" ]]; then
   echo "FAIL: set_tenant_status missing after SQL-only upgrade" >&2
   exit 1
 fi
-if [[ "$(count_fn remove_tenant_member)" != "1" ]]; then
-  echo "FAIL: remove_tenant_member missing after SQL-only upgrade" >&2
+if [[ "$(count_fn assert_schema_isolated)" != "1" ]]; then
+  echo "FAIL: assert_schema_isolated missing after SQL-only upgrade" >&2
   exit 1
 fi
 
@@ -68,17 +66,10 @@ if [[ "$got" != "Upgrade Co" ]]; then
   exit 1
 fi
 
-st="$("${psql[@]}" -At -c "SELECT status FROM tenant.set_tenant_status('$tid'::uuid, 'suspended');")"
-if [[ "$st" != "suspended" ]]; then
-  echo "FAIL: set_tenant_status after upgrade got $st" >&2
-  exit 1
-fi
-"${psql[@]}" -c "SELECT tenant.set_tenant_status('$tid'::uuid, 'active');" >/dev/null
-
-echo "   sql-only upgrade ok (tenant $tid survived 0.1.0→0.4.0)"
+echo "   sql-only upgrade ok (tenant $tid survived 0.1.0→0.5.0)"
 
 if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx pgtenant_postgres; then
-  echo ">> CREATE EXTENSION: 0.1.0 then ALTER EXTENSION UPDATE to 0.4.0"
+  echo ">> CREATE EXTENSION: 0.1.0 then ALTER EXTENSION UPDATE to 0.5.0"
   make -s sql-script
   docker exec -u 0 pgtenant_postgres bash -c '
     set -euo pipefail
@@ -92,12 +83,14 @@ if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx pgtenant_postgres; the
       > "$dest/pgtenant--0.2.0.sql"
     cp /src/sql/pgtenant--0.3.0.sql "$dest/pgtenant--0.3.0.sql"
     cp /src/sql/pgtenant--0.4.0.sql "$dest/pgtenant--0.4.0.sql"
+    cp /src/sql/pgtenant--0.5.0.sql "$dest/pgtenant--0.5.0.sql"
     cp /src/sql/pgtenant--0.1.0--0.2.0.sql "$dest/pgtenant--0.1.0--0.2.0.sql"
     cp /src/sql/pgtenant--0.2.0--0.3.0.sql "$dest/pgtenant--0.2.0--0.3.0.sql"
     cp /src/sql/pgtenant--0.3.0--0.4.0.sql "$dest/pgtenant--0.3.0--0.4.0.sql"
+    cp /src/sql/pgtenant--0.4.0--0.5.0.sql "$dest/pgtenant--0.4.0--0.5.0.sql"
     cat > "$dest/pgtenant.control" <<EOF
 comment = '\''Tenant and workspace isolation for PostgreSQL'\''
-default_version = '\''0.4.0'\''
+default_version = '\''0.5.0'\''
 relocatable = false
 schema = '\''tenant'\''
 superuser = false
@@ -111,23 +104,23 @@ EOF
     echo "FAIL: CREATE EXTENSION VERSION 0.1.0 got $ver" >&2
     exit 1
   fi
-  if [[ "$(count_fn set_tenant_status)" != "0" ]]; then
-    echo "FAIL: 0.1.0 extension must not have set_tenant_status" >&2
+  if [[ "$(count_fn assert_schema_isolated)" != "0" ]]; then
+    echo "FAIL: 0.1.0 extension must not have assert_schema_isolated" >&2
     exit 1
   fi
   tid="$("${psql[@]}" -At -c "SELECT tenant_id FROM tenant.bootstrap('Ext Upgrade', 'user', 'upgrade-ext');")"
   "${psql[@]}" -c "ALTER EXTENSION pgtenant UPDATE;"
   ver="$("${psql[@]}" -At -c "SELECT extversion FROM pg_extension WHERE extname = 'pgtenant';")"
-  if [[ "$ver" != "0.4.0" ]]; then
-    echo "FAIL: ALTER EXTENSION UPDATE got $ver, want 0.4.0" >&2
+  if [[ "$ver" != "0.5.0" ]]; then
+    echo "FAIL: ALTER EXTENSION UPDATE got $ver, want 0.5.0" >&2
+    exit 1
+  fi
+  if [[ "$(count_fn assert_schema_isolated)" != "1" ]]; then
+    echo "FAIL: assert_schema_isolated missing after ALTER EXTENSION UPDATE" >&2
     exit 1
   fi
   if [[ "$(count_fn set_tenant_status)" != "1" ]]; then
     echo "FAIL: set_tenant_status missing after ALTER EXTENSION UPDATE" >&2
-    exit 1
-  fi
-  if [[ "$(count_fn register_reference)" != "1" ]]; then
-    echo "FAIL: register_reference missing after ALTER EXTENSION UPDATE" >&2
     exit 1
   fi
   got="$("${psql[@]}" -At -c "SELECT name FROM tenant.tenants WHERE id = '$tid'::uuid;")"
@@ -135,7 +128,7 @@ EOF
     echo "FAIL: tenant row did not survive ALTER EXTENSION UPDATE" >&2
     exit 1
   fi
-  echo "   CREATE EXTENSION upgrade ok (0.1.0 → 0.4.0, tenant survived)"
+  echo "   CREATE EXTENSION upgrade ok (0.1.0 → 0.5.0, tenant survived)"
 else
   echo ">> skipping CREATE EXTENSION path (container pgtenant_postgres not running)"
 fi

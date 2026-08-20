@@ -11,6 +11,13 @@ below disagree.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-08-20
+
+### Added
+
+- `tenant.assert_schema_isolated(nsp, except_rel)` — CI gate after migrations. Every ordinary table in the schema must be `register_table`d (ENABLE + FORCE RLS, policy `pgtenant_isolation`, trigger `pgtenant_enforce_scope`) or listed in `except_rel`. Catches `ENABLE ROW LEVEL SECURITY` without `FORCE`, dropped policies, and forgotten registration. Exercised as `pgtenant_app` in `test/sql/11_assert_schema_isolated.sql`.
+- Upgrade path from 0.4.0: `sql/pgtenant--0.4.0--0.5.0.sql`. `make test-upgrade` chains 0.1.0 → 0.5.0.
+
 ## [0.4.0] - 2026-08-20
 
 ### Added
@@ -56,7 +63,8 @@ below disagree.
 - Isolation tests that run as a `NOBYPASSRLS` role, including cross-tenant, cross-workspace, foreign `tenant_id` insert, context leak after `COMMIT`, and table-owner FORCE RLS.
 - Living documentation: `docs/` (Diátaxis), executable `examples/*.sql` with committed `.out` files, and `scripts/check-docs.sh`.
 
-[unreleased]: https://github.com/cfpperche/pgtenant/compare/v0.4.0...HEAD
+[unreleased]: https://github.com/cfpperche/pgtenant/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/cfpperche/pgtenant/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/cfpperche/pgtenant/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/cfpperche/pgtenant/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/cfpperche/pgtenant/compare/v0.1.0...v0.2.0

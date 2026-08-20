@@ -1,6 +1,6 @@
 # pgtenant
 comment = 'Tenant and workspace isolation for PostgreSQL'
-default_version = '0.4.0'
+default_version = '0.5.0'
 relocatable = false
 schema = 'tenant'
 superuser = false

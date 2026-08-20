@@ -6,7 +6,7 @@ accomplish a task, a reference to look up, an explanation to understand.
 | Kind | Page |
 |---|---|
 | Tutorial | [Tutorial](tutorial.md) |
-| How-to | [Install](howto-install.md) · [App role](howto-app-role.md) · [Connection pooling](howto-connection-pooling.md) · [Request path](howto-request-path.md) · [Parent/child FKs](howto-references.md) · [Suspend and revoke](howto-lifecycle.md) · [Leakbench and demo](howto-leakbench.md) |
+| How-to | [Install](howto-install.md) · [App role](howto-app-role.md) · [Connection pooling](howto-connection-pooling.md) · [Request path](howto-request-path.md) · [Parent/child FKs](howto-references.md) · [Suspend and revoke](howto-lifecycle.md) · [Schema CI](howto-schema-isolated.md) · [Leakbench and demo](howto-leakbench.md) |
 | Reference | [SQL API](reference.md) |
 | Explanation | [Design](design.md) |
 

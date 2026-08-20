@@ -1,5 +1,5 @@
 EXTENSION  = pgtenant
-EXTVERSION = 0.4.0
+EXTVERSION = 0.5.0
 PG_CONFIG ?= pg_config
 
 # Matches docker-compose.yml (host ports 55432 / 56432).
@@ -15,7 +15,7 @@ help:
 		'make sql-script   # build sql/$(EXTENSION)--$(EXTVERSION).sql for CREATE EXTENSION' \
 		'make install      # copy control + script into $$SHAREDIR/extension (needs pg_config)' \
 		'make test         # isolation tests against DATABASE_URL' \
-		'make test-upgrade # 0.1.0 → 0.4.0 (SQL-only; CREATE EXTENSION if compose is up)' \
+		'make test-upgrade # 0.1.0 → 0.5.0 (SQL-only; CREATE EXTENSION if compose is up)' \
 		'make examples     # refresh examples/*.sql.out from live SQL' \
 		'make check-docs   # living-docs gate: versions, changelog, reference' \
 		'make leakbench    # IDOR / owner FORCE / open SELECT' \

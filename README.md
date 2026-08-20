@@ -62,8 +62,9 @@ bypass RLS) — [examples/request-path](examples/request-path/).
 `make request-path`.
 
 Transaction helpers for pgx, psycopg, and node-pg: [recipes/](recipes/README.md).
-CI helper: `SELECT tenant.assert_isolated('orders', :other_tenant_id);` after
-`set_context`.
+CI helpers: `SELECT tenant.assert_isolated('orders', :other_tenant_id);` after
+`set_context`, and `SELECT tenant.assert_schema_isolated('public', ARRAY['schema_migrations']);`
+after migrations.
 
 ## Install
 
@@ -74,7 +75,7 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/pgtenant.sql
 Self-hosted with PGXS: `make sql-script && make install`, then
 `CREATE EXTENSION pgtenant`.
 
-PostgreSQL 16+. Current version **0.4.0**. From an older install, do not drop
+PostgreSQL 16+. Current version **0.5.0**. From an older install, do not drop
 the schema — run the `sql/pgtenant--*--*.sql` upgrade scripts in order, or
 `ALTER EXTENSION pgtenant UPDATE`. Details: [docs/howto-install.md](docs/howto-install.md).
 
@@ -91,12 +92,14 @@ Living docs, kept in tree and gated by CI:
 | [Request path](docs/howto-request-path.md) | HTTP handler + recipe + IDOR 404 |
 | [Parent/child FKs](docs/howto-references.md) | Nested IDOR; FK checks bypass RLS |
 | [Suspend and revoke](docs/howto-lifecycle.md) | Offboard: status + remove member |
+| [Schema CI](docs/howto-schema-isolated.md) | Fail if a table skipped `register_table` |
 | [Reference](docs/reference.md) | SQL API |
 | [Design](docs/design.md) | Native Postgres features this uses |
 | [Changelog](CHANGELOG.md) | Keep a Changelog 1.1 |
 
-`examples/hello.sql`, `examples/items.sql`, and `examples/lifecycle.sql`
-plus committed `.out` files are the executable tour.
+`examples/hello.sql`, `examples/items.sql`, `examples/lifecycle.sql`, and
+`examples/schema_isolated.sql` plus committed `.out` files are the executable
+tour.
 
 ## Develop
 

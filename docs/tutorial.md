@@ -65,4 +65,5 @@ Next: [Install](howto-install.md), [App role](howto-app-role.md),
 [Connection pooling](howto-connection-pooling.md),
 [Request path](howto-request-path.md),
 [Parent/child FKs](howto-references.md),
-[Suspend and revoke](howto-lifecycle.md), [Reference](reference.md).
+[Suspend and revoke](howto-lifecycle.md),
+[Schema CI](howto-schema-isolated.md), [Reference](reference.md).
