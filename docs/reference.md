@@ -65,10 +65,39 @@ pgtenant does not authenticate.
 ### `tenant.add_tenant_member(tenant_id uuid, principal_id uuid, role text DEFAULT 'member')`
 
 Roles: `owner`, `admin`, `member`. Upsert on `(tenant_id, principal_id)`.
+Refuses to demote the last `owner` (`42501`).
 
 ### `tenant.add_workspace_member(workspace_id uuid, principal_id uuid, role text DEFAULT 'member')`
 
-Roles: `owner`, `admin`, `member`, `guest`.
+Roles: `owner`, `admin`, `member`, `guest`. Refuses to demote the last
+`owner` (`42501`).
+
+### `tenant.set_tenant_status(tenant_id uuid, status text)`
+
+Added in 0.4.0. `status` is `active`, `suspended`, or `deleted`. Returns the
+tenant row. `set_context` already required `active`; this is how the catalog
+leaves that state. Raises `22023` if the tenant does not exist or `status`
+is invalid.
+
+### `tenant.set_workspace_status(workspace_id uuid, status text)`
+
+Same values as tenant status. A suspended workspace rejects
+`set_context(..., workspace_id, ...)`. Tenant-wide context (`workspace_id`
+NULL) still works for `owner`/`admin` of an active tenant.
+
+### `tenant.remove_tenant_member(tenant_id uuid, principal_id uuid)`
+
+Added in 0.4.0. Deletes the membership row. Afterward that principal's
+`set_context` for the tenant is `42501`. Refuses to remove the last `owner`
+(`42501`). Raises `22023` if the pair is not a member.
+
+Does **not** cascade to workspace membership.
+
+### `tenant.remove_workspace_member(workspace_id uuid, principal_id uuid)`
+
+Revoke at workspace scope. Tenant `owner`/`admin` can still set workspace
+context without a workspace membership row. Last workspace `owner` is
+protected the same way.
 
 ### `tenant.bootstrap(tenant_name text, principal_kind text DEFAULT 'user', principal_external_id text DEFAULT NULL, tenant_slug text DEFAULT NULL, workspace_name text DEFAULT 'Default')`
 

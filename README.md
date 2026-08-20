@@ -74,8 +74,8 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/pgtenant.sql
 Self-hosted with PGXS: `make sql-script && make install`, then
 `CREATE EXTENSION pgtenant`.
 
-PostgreSQL 16+. Current version **0.3.0**. From 0.1.0 or 0.2.0, do not drop the
-schema — run the `sql/pgtenant--*--*.sql` upgrade scripts in order, or
+PostgreSQL 16+. Current version **0.4.0**. From an older install, do not drop
+the schema — run the `sql/pgtenant--*--*.sql` upgrade scripts in order, or
 `ALTER EXTENSION pgtenant UPDATE`. Details: [docs/howto-install.md](docs/howto-install.md).
 
 ## Documentation
@@ -90,11 +90,13 @@ Living docs, kept in tree and gated by CI:
 | [Pooling](docs/howto-connection-pooling.md) | PgBouncer + `SET LOCAL` |
 | [Request path](docs/howto-request-path.md) | HTTP handler + recipe + IDOR 404 |
 | [Parent/child FKs](docs/howto-references.md) | Nested IDOR; FK checks bypass RLS |
+| [Suspend and revoke](docs/howto-lifecycle.md) | Offboard: status + remove member |
 | [Reference](docs/reference.md) | SQL API |
 | [Design](docs/design.md) | Native Postgres features this uses |
 | [Changelog](CHANGELOG.md) | Keep a Changelog 1.1 |
 
-`examples/hello.sql` plus its committed `.out` file is the executable tour.
+`examples/hello.sql`, `examples/items.sql`, and `examples/lifecycle.sql`
+plus committed `.out` files are the executable tour.
 
 ## Develop
 

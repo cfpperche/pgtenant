@@ -43,24 +43,25 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/pgtenant--0.1.0.sql
 # later
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/pgtenant--0.1.0--0.2.0.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/pgtenant--0.2.0--0.3.0.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/pgtenant--0.3.0--0.4.0.sql
 ```
 
-New databases can load current `sql/pgtenant.sql` (0.3.0) in one shot.
+New databases can load current `sql/pgtenant.sql` (0.4.0) in one shot.
 
 **CREATE EXTENSION** (self-hosted, after `make install` copied every
 `sql/pgtenant--*.sql` into `SHAREDIR/extension`):
 
 ```sql
--- existing 0.1.0 or 0.2.0 install
-ALTER EXTENSION pgtenant UPDATE;          -- to default_version (0.3.0)
+-- existing 0.1.0, 0.2.0, or 0.3.0 install
+ALTER EXTENSION pgtenant UPDATE;          -- to default_version (0.4.0)
 -- or
-ALTER EXTENSION pgtenant UPDATE TO '0.3.0';
+ALTER EXTENSION pgtenant UPDATE TO '0.4.0';
 ```
 
-`make test-upgrade` loads 0.1.0, applies both upgrade scripts, and checks that a
-bootstrapped tenant row is still there and `tenant.register_reference` exists.
+`make test-upgrade` loads 0.1.0, applies every upgrade script, and checks that a
+bootstrapped tenant row is still there and `tenant.set_tenant_status` exists.
 When the compose container is up it also runs `CREATE EXTENSION VERSION '0.1.0'`
-then `ALTER EXTENSION UPDATE` (0.1.0 → 0.3.0).
+then `ALTER EXTENSION UPDATE` (0.1.0 → 0.4.0).
 
 ## Docker (development)
 

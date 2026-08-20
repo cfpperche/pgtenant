@@ -35,7 +35,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y postgresql-client python3-venv
       - name: Isolation tests
         run: bash scripts/test.sh
-      - name: Upgrade 0.1.0 to 0.3.0
+      - name: Upgrade 0.1.0 to 0.4.0
         run: bash scripts/test-upgrade.sh
       - name: Refresh example output
         run: bash scripts/run-examples.sh

@@ -11,6 +11,19 @@ below disagree.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-08-20
+
+### Added
+
+- `tenant.set_tenant_status` / `tenant.set_workspace_status` — write `active` / `suspended` / `deleted`. `set_context` already refused non-active; the catalog can now reach those states through the API.
+- `tenant.remove_tenant_member` / `tenant.remove_workspace_member` — revoke membership. After revoke, `set_context` for that principal fails (`42501`).
+- Last-owner guard: cannot remove or demote the last `owner` at tenant or workspace scope.
+- Upgrade path from 0.3.0: `sql/pgtenant--0.3.0--0.4.0.sql`. `make test-upgrade` chains 0.1.0 → 0.4.0.
+
+### Changed
+
+- `tenant.add_tenant_member` and `tenant.add_workspace_member` refuse to demote the last owner (same guard as remove).
+
 ## [0.3.0] - 2026-08-20
 
 ### Added
@@ -43,7 +56,8 @@ below disagree.
 - Isolation tests that run as a `NOBYPASSRLS` role, including cross-tenant, cross-workspace, foreign `tenant_id` insert, context leak after `COMMIT`, and table-owner FORCE RLS.
 - Living documentation: `docs/` (Diátaxis), executable `examples/*.sql` with committed `.out` files, and `scripts/check-docs.sh`.
 
-[unreleased]: https://github.com/cfpperche/pgtenant/compare/v0.3.0...HEAD
+[unreleased]: https://github.com/cfpperche/pgtenant/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/cfpperche/pgtenant/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/cfpperche/pgtenant/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/cfpperche/pgtenant/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/cfpperche/pgtenant/releases/tag/v0.1.0

@@ -61,4 +61,4 @@ performance failure this design avoids.
 
 Canonical source is `sql/pgtenant.sql`. `make sql-script` prepends the
 `\echo … \quit` guard from the [PostgreSQL extension example](https://www.postgresql.org/docs/current/extend-extensions.html)
-and writes `sql/pgtenant--0.3.0.sql` for `CREATE EXTENSION`.
+and writes `sql/pgtenant--0.4.0.sql` for `CREATE EXTENSION`.

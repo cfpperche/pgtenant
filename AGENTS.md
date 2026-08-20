@@ -13,7 +13,7 @@ imports this file.
 docker compose up -d --wait
 export DATABASE_URL=postgres://pgtenant:pgtenant@127.0.0.1:55432/pgtenant
 make test          # isolation tests as NOBYPASSRLS roles
-make test-upgrade  # 0.1.0 → 0.3.0; catalog rows must survive
+make test-upgrade  # 0.1.0 → 0.4.0; catalog rows must survive
 make examples      # regenerate examples/*.sql.out
 make check-docs    # versions + CHANGELOG + docs/reference.md vs SQL
 make leakbench     # IDOR / owner FORCE / open SELECT
@@ -39,13 +39,14 @@ COMMIT;  -- context discarded
 - Catalog writes: `tenant.create_*` / `bootstrap` / `add_*_member` (`SECURITY DEFINER`, `row_security = off`).
 - Isolation: `tenant.register_table(rel, 'tenant'|'workspace')` — caller owns the table.
 - Nested FKs: `tenant.register_reference(child, column, parent)` — composite key; Postgres FK checks bypass RLS.
+- Lifecycle: `set_*_status` / `remove_*_member`. Never drop the last owner.
 - Policies compare columns to `tenant.current_*()`. Do **not** JOIN membership tables inside a policy.
 - Authentication is out of scope. `principals.external_id` is the app's user id.
 
 ## Code style
 
 SQL only in `sql/pgtenant.sql` until a numbered update script is required
-(`sql/pgtenant--0.2.0--0.3.0.sql`). Schema-qualify (`tenant.foo`, `pg_catalog.current_setting`).
+(`sql/pgtenant--0.3.0--0.4.0.sql`). Schema-qualify (`tenant.foo`, `pg_catalog.current_setting`).
 DEFINER functions pin `search_path` and `row_security`.
 
 ```sql

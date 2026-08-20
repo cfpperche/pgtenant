@@ -21,7 +21,8 @@ Do not open a public issue for an isolation bypass until a fix is published.
 In scope: RLS policies, `set_context` membership checks, trigger fill/reject,
 GUC leak across `COMMIT`, table-owner bypass without `FORCE`, child rows
 that reference another tenant's parent (Postgres FK checks bypass RLS;
-`register_reference` is the backstop).
+`register_reference` is the backstop), revoked membership and suspended
+tenants (`set_context` must fail after offboard).
 
 Out of scope: SQL injection in the application, stolen DB credentials,
 superuser sessions.
