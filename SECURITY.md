@@ -23,7 +23,9 @@ GUC leak across `COMMIT`, table-owner bypass without `FORCE`, child rows
 that reference another tenant's parent (Postgres FK checks bypass RLS;
 `register_reference` is the backstop), revoked membership and suspended
 tenants (`set_context` must fail after offboard), application tables that
-skipped `register_table` or lost `FORCE` RLS (`assert_schema_isolated`).
+skipped `register_table` or lost `FORCE` RLS (`assert_schema_isolated`),
+request-path roles with `TRUNCATE` / `BYPASSRLS` / table ownership
+(`assert_app_role`; `TRUNCATE` bypasses RLS).
 
 Out of scope: SQL injection in the application, stolen DB credentials,
 superuser sessions.

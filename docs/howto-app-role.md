@@ -17,7 +17,11 @@ GRANT USAGE ON SCHEMA public, tenant TO app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app;
 GRANT SELECT ON ALL TABLES IN SCHEMA tenant TO app;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tenant TO app;
+-- do not GRANT ALL (that includes TRUNCATE, which bypasses RLS)
 ```
+
+`register_table` revokes `TRUNCATE` from `PUBLIC`. That does not undo a later
+`GRANT ALL` to `app`.
 
 Create and register tables as a migrator role. Connect the API as `app`.
 
@@ -36,5 +40,14 @@ FROM pg_roles
 WHERE rolname = 'app';
 ```
 
-Both flags must be false. `test/sql/07_force_rls.sql` asserts that a
-non-superuser table owner with FORCE enabled sees zero rows without context.
+Both flags must be false. After migrations:
+
+```sql
+SELECT tenant.assert_app_role('app');
+```
+
+That also fails if `app` owns a registered table or has `TRUNCATE` on one.
+`test/sql/07_force_rls.sql` asserts FORCE on a non-superuser owner.
+`test/sql/12_assert_app_role.sql` asserts the request-path role (GRANT ALL
+wipes every tenant via `TRUNCATE`; REVOKE TRUNCATE restores the gate).
+Executable tour: `examples/app_role.sql`.

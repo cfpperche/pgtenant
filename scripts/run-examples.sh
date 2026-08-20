@@ -15,9 +15,9 @@ psql=(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 --no-psqlrc -X)
 
 "${psql[@]}" -q -c "DROP SCHEMA IF EXISTS tenant CASCADE;"
 "${psql[@]}" -q -c "DROP SCHEMA IF EXISTS app CASCADE;"
-"${psql[@]}" -q -c "DROP TABLE IF EXISTS public.order_items, public.orders, public.invoices, public.notes CASCADE;"
+"${psql[@]}" -q -c "DROP TABLE IF EXISTS public.order_items, public.orders, public.invoices, public.notes, public.app_role_orders CASCADE;"
 "${psql[@]}" -q -f sql/pgtenant.sql
-"${psql[@]}" -q -c "DROP TABLE IF EXISTS public.order_items, public.orders, public.invoices, public.notes CASCADE;"
+"${psql[@]}" -q -c "DROP TABLE IF EXISTS public.order_items, public.orders, public.invoices, public.notes, public.app_role_orders CASCADE;"
 "${psql[@]}" -q <<'SQL'
 DO $$
 BEGIN

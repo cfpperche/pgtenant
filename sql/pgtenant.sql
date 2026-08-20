@@ -1,4 +1,4 @@
--- pgtenant 0.5.0
+-- pgtenant 0.6.0
 -- Tenant and workspace isolation for PostgreSQL.
 -- SQL-only: load with psql -f sql/pgtenant.sql, or via CREATE EXTENSION pgtenant.
 
@@ -1005,6 +1005,10 @@ BEGIN
     scope
   );
 
+  -- TRUNCATE bypasses RLS. PUBLIC must not gain it; the request-path role
+  -- is checked by tenant.assert_app_role.
+  EXECUTE format('REVOKE TRUNCATE ON %s FROM PUBLIC', rel);
+
   INSERT INTO tenant.registered_tables AS r (rel, scope)
   VALUES (register_table.rel, register_table.scope)
   ON CONFLICT ON CONSTRAINT registered_tables_pkey DO UPDATE
@@ -1017,7 +1021,7 @@ END;
 $$;
 
 COMMENT ON FUNCTION tenant.register_table(regclass, text) IS
-  'Add tenant_id (and workspace_id), FORCE RLS, isolation policy, and fill/reject trigger. Caller must own the table.';
+  'Add tenant_id (and workspace_id), FORCE RLS, isolation policy, fill/reject trigger, and REVOKE TRUNCATE FROM PUBLIC. Caller must own the table.';
 
 CREATE FUNCTION tenant.unregister_table(rel regclass)
 RETURNS void
@@ -1419,6 +1423,70 @@ $$;
 
 COMMENT ON FUNCTION tenant.assert_schema_isolated(name, regclass[]) IS
   'Fail if a table in the schema is not registered with ENABLE+FORCE RLS, policy, and trigger. except_rel is an allowlist (migrations, etc.). Call from CI as the app role.';
+
+CREATE FUNCTION tenant.assert_app_role(role_name name)
+RETURNS void
+LANGUAGE plpgsql
+VOLATILE
+SET search_path = pg_catalog, pg_temp
+AS $$
+DECLARE
+  problems text[] := '{}';
+  r record;
+  role_oid oid;
+BEGIN
+  IF role_name IS NULL OR role_name = '' THEN
+    RAISE EXCEPTION 'pgtenant: role_name is required'
+      USING ERRCODE = '22023';
+  END IF;
+
+  SELECT a.oid INTO role_oid
+  FROM pg_catalog.pg_roles a
+  WHERE a.rolname = assert_app_role.role_name;
+  IF role_oid IS NULL THEN
+    RAISE EXCEPTION 'pgtenant: role % does not exist', role_name
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_catalog.pg_roles a
+    WHERE a.oid = role_oid AND a.rolsuper
+  ) THEN
+    problems := problems || (role_name::text || ': is SUPERUSER');
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_catalog.pg_roles a
+    WHERE a.oid = role_oid AND a.rolbypassrls
+  ) THEN
+    problems := problems || (role_name::text || ': has BYPASSRLS');
+  END IF;
+
+  FOR r IN
+    SELECT rt.rel, c.relowner
+    FROM tenant.registered_tables AS rt
+    JOIN pg_catalog.pg_class c ON c.oid = rt.rel
+    ORDER BY rt.rel::text
+  LOOP
+    IF r.relowner = role_oid THEN
+      problems := problems || format('%s: owns registered table %s', role_name, r.rel);
+      CONTINUE;
+    END IF;
+    IF pg_catalog.has_table_privilege(role_oid, r.rel, 'TRUNCATE') THEN
+      problems := problems || format('%s: has TRUNCATE on %s', role_name, r.rel);
+    END IF;
+  END LOOP;
+
+  IF pg_catalog.array_length(problems, 1) IS NOT NULL THEN
+    RAISE EXCEPTION 'pgtenant: role % is not a safe request-path role: %',
+      role_name, pg_catalog.array_to_string(problems, '; ')
+      USING ERRCODE = '42501';
+  END IF;
+END;
+$$;
+
+COMMENT ON FUNCTION tenant.assert_app_role(name) IS
+  'Fail if the role is SUPERUSER, BYPASSRLS, owns a registered table, or has TRUNCATE on one. Call from CI as the migrator. TRUNCATE bypasses RLS.';
 
 -- ---------------------------------------------------------------------------
 -- Catalog RLS (app role sees only the current tenant)

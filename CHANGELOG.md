@@ -11,6 +11,17 @@ below disagree.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-08-20
+
+### Added
+
+- `tenant.assert_app_role(role_name)` — CI gate for the request-path role. Fails if the role is `SUPERUSER`, has `BYPASSRLS`, owns a registered table, or has `TRUNCATE` on one. `TRUNCATE` bypasses RLS; `GRANT ALL` is the usual way to get it. Exercised in `test/sql/12_assert_app_role.sql`.
+- Upgrade path from 0.5.0: `sql/pgtenant--0.5.0--0.6.0.sql`. `make test-upgrade` chains 0.1.0 → 0.6.0.
+
+### Changed
+
+- `tenant.register_table` revokes `TRUNCATE` from `PUBLIC` on the relation. The table owner / migrator can still truncate; the request-path role must not be granted it.
+
 ## [0.5.0] - 2026-08-20
 
 ### Added
@@ -63,7 +74,8 @@ below disagree.
 - Isolation tests that run as a `NOBYPASSRLS` role, including cross-tenant, cross-workspace, foreign `tenant_id` insert, context leak after `COMMIT`, and table-owner FORCE RLS.
 - Living documentation: `docs/` (Diátaxis), executable `examples/*.sql` with committed `.out` files, and `scripts/check-docs.sh`.
 
-[unreleased]: https://github.com/cfpperche/pgtenant/compare/v0.5.0...HEAD
+[unreleased]: https://github.com/cfpperche/pgtenant/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/cfpperche/pgtenant/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/cfpperche/pgtenant/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/cfpperche/pgtenant/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/cfpperche/pgtenant/compare/v0.2.0...v0.3.0

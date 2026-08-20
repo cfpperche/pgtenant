@@ -17,7 +17,7 @@ echo ">> loading sql/pgtenant.sql"
 "${psql[@]}" -c "DROP EXTENSION IF EXISTS pgtenant CASCADE;" || true
 "${psql[@]}" -c "DROP SCHEMA IF EXISTS tenant CASCADE;"
 "${psql[@]}" -c "DROP SCHEMA IF EXISTS iso CASCADE;"
-"${psql[@]}" -c "DROP TABLE IF EXISTS public.orders, public.invoices, public.notes, public.bench_orders_app, public.bench_orders_rls, public.request_orders, public.request_order_items, public.order_items, public.order_items_plain;"
+"${psql[@]}" -c "DROP TABLE IF EXISTS public.orders, public.invoices, public.notes, public.bench_orders_app, public.bench_orders_rls, public.request_orders, public.request_order_items, public.order_items, public.order_items_plain, public.app_role_orders, public.app_role_owned;"
 "${psql[@]}" -f sql/pgtenant.sql
 
 echo ">> creating non-superuser roles (pgtenant_app, pgtenant_owner)"

@@ -117,6 +117,7 @@ workspace, principal, and owner memberships.
 - `ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY`
 - policy `pgtenant_isolation` (`USING` + `WITH CHECK`)
 - trigger `pgtenant_enforce_scope` calling `tenant.enforce_scope()`
+- `REVOKE TRUNCATE ON rel FROM PUBLIC` (`TRUNCATE` bypasses RLS)
 
 Column names are fixed since 0.1.0: `tenant_id`, `workspace_id`.
 
@@ -178,6 +179,15 @@ fails it.
 
 Raises `42501` with one line per problem. Raises `22023` if `nsp` is missing
 or the schema does not exist. Does not require tenant context.
+
+### `tenant.assert_app_role(role_name name)`
+
+Added in 0.6.0. Call from CI as the migrator (not as the request-path role).
+Fails (`42501`) if `role_name` is `SUPERUSER`, has `BYPASSRLS`, owns any
+currently existing registered table, or has `TRUNCATE` on one. `TRUNCATE` is
+not subject to RLS; `GRANT ALL` is how an app role usually gets it.
+
+Raises `22023` if the role is missing. Does not require tenant context.
 
 ### `tenant.enforce_scope()`
 
