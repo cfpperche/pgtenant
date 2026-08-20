@@ -24,6 +24,7 @@ that **imports** `recipes/psycopg/with_tenant.py` and sends queries through
 |---|---|
 | `POST /orders` | insert in the caller's tenant |
 | `GET /orders/<id>` | `WHERE id = $1` — the IDOR shape |
+| `POST /orders/<id>/items` | nested IDOR: child points at a parent UUID |
 
 Headers stand in for a session: `X-Pgtenant-Tenant`,
 `X-Pgtenant-Workspace`, `X-Pgtenant-Principal`.
@@ -36,7 +37,9 @@ make request-path
 ```
 
 The test POSTs as Acme, GETs that id as Acme (200), then GETs the same id as
-Beta. Beta's query still has a `WHERE`. It must be **404**.
+Beta. Beta's query still has a `WHERE`. It must be **404**. Beta then
+`POST /orders/<id>/items` with that UUID (no extra lookup). That must also
+be **404** — see [Parent/child FKs](howto-references.md).
 
 CI runs the same script after poolbench, on Postgres 16/17/18.
 

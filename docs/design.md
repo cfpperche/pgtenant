@@ -30,6 +30,7 @@ poolers do not leak context, and tests that run as `NOBYPASSRLS`.
 | `STABLE` SQL functions | Policy expressions the planner can use with an index on `tenant_id`. |
 | `CREATE EXTENSION` control file | Packaging. `pg_extension_config_dump` for catalog data. |
 | Roles `NOBYPASSRLS` | The application is not a superuser and not the table owner. |
+| Composite unique + FK | Nested IDOR. Postgres FK checks bypass RLS; `(tenant_id, parent_id)` does not. |
 
 There is no C library. That is the [pgmq](https://github.com/pgmq/pgmq) /
 [pgledger](https://github.com/pgr0ss/pgledger) install path, so Neon and RDS
@@ -60,4 +61,4 @@ performance failure this design avoids.
 
 Canonical source is `sql/pgtenant.sql`. `make sql-script` prepends the
 `\echo … \quit` guard from the [PostgreSQL extension example](https://www.postgresql.org/docs/current/extend-extensions.html)
-and writes `sql/pgtenant--0.1.0.sql` for `CREATE EXTENSION`.
+and writes `sql/pgtenant--0.3.0.sql` for `CREATE EXTENSION`.

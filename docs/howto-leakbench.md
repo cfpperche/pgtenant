@@ -23,6 +23,10 @@ curl -s 'http://127.0.0.1:18080/idor?mode=pgtenant'
 
 `/orders` is the obvious `SELECT *` (control), not the headline.
 
+Nested attach (`INSERT child (order_id) VALUES ($foreign)`) is not leakbench:
+Postgres FK checks bypass RLS. That proof is `make request-path` and
+[Parent/child FKs](howto-references.md).
+
 Override the bind address with `PGTENANT_DEMO_HOST` and `PGTENANT_DEMO_PORT`.
 
 ## Recorded results (in git)

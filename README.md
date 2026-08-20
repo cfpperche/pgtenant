@@ -56,8 +56,10 @@ PgBouncer transaction pooling (same server backend, next client): session `SET`
 leaks; `set_context` does not — [poolbench](bench/results/poolbench.md).
 
 A request handler that imports the psycopg recipe and talks through PgBouncer:
-Acme `POST /orders`, Beta `GET` that id → **404** —
-[examples/request-path](examples/request-path/). `make request-path`.
+Acme `POST /orders`, Beta `GET` that id → **404**; Beta
+`POST /orders/<id>/items` → **404** (composite FK, because Postgres FK checks
+bypass RLS) — [examples/request-path](examples/request-path/).
+`make request-path`.
 
 Transaction helpers for pgx, psycopg, and node-pg: [recipes/](recipes/README.md).
 CI helper: `SELECT tenant.assert_isolated('orders', :other_tenant_id);` after
@@ -72,9 +74,9 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/pgtenant.sql
 Self-hosted with PGXS: `make sql-script && make install`, then
 `CREATE EXTENSION pgtenant`.
 
-PostgreSQL 16+. Current version **0.2.0**. From 0.1.0, do not drop the schema —
-run `sql/pgtenant--0.1.0--0.2.0.sql` or `ALTER EXTENSION pgtenant UPDATE`.
-Details: [docs/howto-install.md](docs/howto-install.md).
+PostgreSQL 16+. Current version **0.3.0**. From 0.1.0 or 0.2.0, do not drop the
+schema — run the `sql/pgtenant--*--*.sql` upgrade scripts in order, or
+`ALTER EXTENSION pgtenant UPDATE`. Details: [docs/howto-install.md](docs/howto-install.md).
 
 ## Documentation
 
@@ -87,6 +89,7 @@ Living docs, kept in tree and gated by CI:
 | [App role](docs/howto-app-role.md) | Why the API must not be superuser |
 | [Pooling](docs/howto-connection-pooling.md) | PgBouncer + `SET LOCAL` |
 | [Request path](docs/howto-request-path.md) | HTTP handler + recipe + IDOR 404 |
+| [Parent/child FKs](docs/howto-references.md) | Nested IDOR; FK checks bypass RLS |
 | [Reference](docs/reference.md) | SQL API |
 | [Design](docs/design.md) | Native Postgres features this uses |
 | [Changelog](CHANGELOG.md) | Keep a Changelog 1.1 |

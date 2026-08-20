@@ -63,4 +63,5 @@ You should see nothing. That test lives in `test/sql/02_isolation_tenants.sql`.
 
 Next: [Install](howto-install.md), [App role](howto-app-role.md),
 [Connection pooling](howto-connection-pooling.md),
-[Request path](howto-request-path.md), [Reference](reference.md).
+[Request path](howto-request-path.md),
+[Parent/child FKs](howto-references.md), [Reference](reference.md).

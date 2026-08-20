@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Minimal request path: POST /orders, GET /orders/<id>.
+"""Minimal request path: POST /orders, GET /orders/<id>, POST /orders/<id>/items.
 
 Uses recipes/psycopg/with_tenant.py (the real helper, not a copy).
 App traffic goes through PGB_URL (PgBouncer). Auth is assumed done: identity
@@ -38,6 +38,7 @@ def setup() -> dict[str, str]:
     """Schema + two tenants. Direct superuser URL. App queries use PGB_URL."""
     sql = (ROOT / "sql" / "pgtenant.sql").read_text()
     with psycopg.connect(database_url(), autocommit=True) as conn:
+        conn.execute("DROP TABLE IF EXISTS public.request_order_items CASCADE")
         conn.execute("DROP TABLE IF EXISTS public.request_orders CASCADE")
         conn.execute("DROP EXTENSION IF EXISTS pgtenant CASCADE")
         conn.execute("DROP SCHEMA IF EXISTS tenant CASCADE")
@@ -68,7 +69,24 @@ def setup() -> dict[str, str]:
         )
         conn.execute("SELECT tenant.register_table('public.request_orders', 'workspace')")
         conn.execute(
-            "GRANT SELECT, INSERT ON public.request_orders TO pgtenant_app"
+            """
+            CREATE TABLE public.request_order_items (
+              id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+              order_id uuid NOT NULL,
+              title text NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            "SELECT tenant.register_table('public.request_order_items', 'workspace')"
+        )
+        conn.execute(
+            "SELECT tenant.register_reference("
+            "  'public.request_order_items', 'order_id', 'public.request_orders')"
+        )
+        conn.execute(
+            "GRANT SELECT, INSERT ON public.request_orders, "
+            "public.request_order_items TO pgtenant_app"
         )
 
         ids: dict[str, str] = {}
@@ -136,9 +154,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
-        if parsed.path != "/orders":
-            self._send(404, {"error": "not found"})
-            return
+        parts = [p for p in parsed.path.split("/") if p]
         try:
             tenant_id, workspace_id, principal_id = identity(self)
         except ValueError as exc:
@@ -147,29 +163,68 @@ class Handler(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or "0")
         raw = self.rfile.read(n) if n else b"{}"
         try:
-            title = json.loads(raw).get("title")
+            payload = json.loads(raw) if raw else {}
         except json.JSONDecodeError:
             self._send(400, {"error": "invalid json"})
             return
-        if not title:
-            self._send(400, {"error": "title required"})
+        title = payload.get("title") if isinstance(payload, dict) else None
+
+        if parsed.path == "/orders":
+            if not title:
+                self._send(400, {"error": "title required"})
+                return
+
+            def insert_order(conn):
+                row = conn.execute(
+                    "INSERT INTO public.request_orders (title) VALUES (%s) "
+                    "RETURNING id, title",
+                    (title,),
+                ).fetchone()
+                return {"id": str(row[0]), "title": row[1]}
+
+            try:
+                created = with_tenant(
+                    pool_conn(), tenant_id, workspace_id, principal_id, insert_order
+                )
+            except Exception as exc:
+                self._send(500, {"error": str(exc)})
+                return
+            self._send(201, created)
             return
 
-        def insert(conn):
-            row = conn.execute(
-                "INSERT INTO public.request_orders (title) VALUES (%s) RETURNING id, title",
-                (title,),
-            ).fetchone()
-            return {"id": str(row[0]), "title": row[1]}
+        if len(parts) == 3 and parts[0] == "orders" and parts[2] == "items":
+            if not title:
+                self._send(400, {"error": "title required"})
+                return
+            order_id = parts[1]
 
-        try:
-            created = with_tenant(
-                pool_conn(), tenant_id, workspace_id, principal_id, insert
-            )
-        except Exception as exc:
-            self._send(500, {"error": str(exc)})
+            def insert_item(conn):
+                row = conn.execute(
+                    "INSERT INTO public.request_order_items (order_id, title) "
+                    "VALUES (%s, %s) RETURNING id, order_id, title",
+                    (order_id, title),
+                ).fetchone()
+                return {
+                    "id": str(row[0]),
+                    "order_id": str(row[1]),
+                    "title": row[2],
+                }
+
+            try:
+                created = with_tenant(
+                    pool_conn(), tenant_id, workspace_id, principal_id, insert_item
+                )
+            except psycopg.errors.ForeignKeyViolation:
+                # Nested IDOR: (this_tenant, $foreign_order_id) is not a parent.
+                self._send(404, {"error": "not found"})
+                return
+            except Exception as exc:
+                self._send(500, {"error": str(exc)})
+                return
+            self._send(201, created)
             return
-        self._send(201, created)
+
+        self._send(404, {"error": "not found"})
 
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)

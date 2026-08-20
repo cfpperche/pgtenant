@@ -11,10 +11,14 @@ below disagree.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-08-20
+
 ### Added
 
+- `tenant.register_reference(child, child_column, parent)` — composite `FOREIGN KEY (tenant_id [, workspace_id], fk)` so a child row cannot point at another tenant's parent. Postgres FK checks bypass RLS; this is the nested-IDOR backstop. `tenant.unregister_reference` drops the constraint. Exercised as `pgtenant_app` in `test/sql/09_register_reference.sql`.
+- Upgrade path from 0.2.0: `sql/pgtenant--0.2.0--0.3.0.sql` (SQL-only) and `ALTER EXTENSION pgtenant UPDATE` (CREATE EXTENSION). Catalog rows survive. `make test-upgrade` chains 0.1.0 → 0.3.0.
 - Poolbench (`make poolbench`): PgBouncer transaction pooling with `default_pool_size=1`. Session `SET` leaks the previous tenant to the next client on the same backend; `tenant.set_context` (`SET LOCAL`) does not.
-- Request-path example (`make request-path`): HTTP `POST /orders` and `GET /orders/<id>` using the real `recipes/psycopg/with_tenant.py` helper through PgBouncer. CI asserts that Beta's GET of Acme's id is 404 (IDOR with a `WHERE`).
+- Request-path example (`make request-path`): HTTP `POST /orders`, `GET /orders/<id>`, and `POST /orders/<id>/items` using the real `recipes/psycopg/with_tenant.py` helper through PgBouncer. CI asserts that Beta's GET of Acme's id is 404, and that Beta's POST of an item onto that id is 404.
 
 ## [0.2.0] - 2026-08-20
 
@@ -39,6 +43,7 @@ below disagree.
 - Isolation tests that run as a `NOBYPASSRLS` role, including cross-tenant, cross-workspace, foreign `tenant_id` insert, context leak after `COMMIT`, and table-owner FORCE RLS.
 - Living documentation: `docs/` (Diátaxis), executable `examples/*.sql` with committed `.out` files, and `scripts/check-docs.sh`.
 
-[unreleased]: https://github.com/cfpperche/pgtenant/compare/v0.2.0...HEAD
+[unreleased]: https://github.com/cfpperche/pgtenant/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/cfpperche/pgtenant/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/cfpperche/pgtenant/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/cfpperche/pgtenant/releases/tag/v0.1.0

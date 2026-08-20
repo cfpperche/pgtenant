@@ -95,6 +95,33 @@ Column names are fixed since 0.1.0: `tenant_id`, `workspace_id`.
 
 Drops the policy and trigger. Leaves the columns.
 
+### `tenant.register_reference(child regclass, child_column name, parent regclass, parent_column name DEFAULT NULL)`
+
+Added in 0.3.0. **Caller must own both tables.** Both must already be
+`register_table`d. Adds:
+
+- `UNIQUE (tenant_id, id)` on the parent, or
+  `UNIQUE (tenant_id, workspace_id, id)` when **both** tables are workspace-scoped
+- `FOREIGN KEY (tenant_id [, workspace_id], child_column)` referencing that unique
+
+`parent_column` defaults to the parent's single-column primary key (`id` in
+the examples).
+
+Postgres foreign-key checks **bypass RLS**. A child table with
+`order_id REFERENCES orders(id)` lets tenant B attach a row to tenant A's
+order: the id exists, the check does not see isolation policies. The composite
+key includes `tenant_id` (and `workspace_id` when both sides are
+workspace-scoped), so `(beta_tenant, acme_order_id)` does not match a parent.
+
+Raises `22023` if either relation is unregistered, if `child_column` is
+missing, if types do not match, or if `parent_column` is omitted and the
+parent has no single-column primary key.
+
+### `tenant.unregister_reference(child regclass, child_column name)`
+
+Drops the composite FK created by `register_reference`. Leaves the unique
+constraint on the parent (other children may use it).
+
 ### `tenant.assert_isolated(rel regclass, other_tenant_id uuid)`
 
 Added in 0.2.0. Call after `set_context`. Counts rows on a **registered** table whose
@@ -130,6 +157,7 @@ Lowercase hyphenated slug. Empty input becomes `item`.
 | `tenant.tenant_members` | Tenant-level role |
 | `tenant.workspace_members` | Workspace-level role |
 | `tenant.registered_tables` | Isolated application tables |
+| `tenant.registered_references` | Composite FKs created by `register_reference` |
 
 Catalog tables have RLS so an application role without context sees no rows.
 Writes go through the functions above.

@@ -86,9 +86,34 @@ def main() -> int:
             print(f"FAIL: acme IDOR on beta row expected 404, got {code} {acme_other}", file=sys.stderr)
             return 1
 
+        code, acme_item = request(
+            "POST",
+            f"{base}/orders/{order_id}/items",
+            hdr(ids, "acme"),
+            {"title": "acme-line"},
+        )
+        if code != 201 or acme_item.get("title") != "acme-line":
+            print(f"FAIL: acme POST item {code} {acme_item}", file=sys.stderr)
+            return 1
+
+        # Nested IDOR: Beta POSTs a child at Acme's order UUID. No extra SELECT.
+        code, beta_item = request(
+            "POST",
+            f"{base}/orders/{order_id}/items",
+            hdr(ids, "beta"),
+            {"title": "beta-on-acme"},
+        )
+        if code != 404:
+            print(
+                f"FAIL: beta nested IDOR expected 404, got {code} {beta_item}",
+                file=sys.stderr,
+            )
+            return 1
+
         print(
             f"ok: request-path IDOR 404 via PgBouncer "
-            f"(acme GET 200, beta GET {order_id} → 404)"
+            f"(acme GET 200, beta GET {order_id} → 404, "
+            f"beta POST /orders/{order_id}/items → 404)"
         )
         return 0
     finally:

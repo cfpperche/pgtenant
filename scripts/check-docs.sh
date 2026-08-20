@@ -36,6 +36,9 @@ if [[ "$control_version" != "0.1.0" ]]; then
   if [[ ! -f sql/pgtenant--0.1.0.sql ]]; then
     err "missing frozen sql/pgtenant--0.1.0.sql (needed to test upgrades)"
   fi
+  if [[ "$control_version" != "0.2.0" && ! -f sql/pgtenant--0.2.0.sql ]]; then
+    err "missing frozen sql/pgtenant--0.2.0.sql (needed to test upgrades)"
+  fi
 fi
 
 # Public API = CREATE FUNCTION tenant.<name> in the canonical SQL file.
