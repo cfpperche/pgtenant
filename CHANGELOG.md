@@ -11,6 +11,10 @@ below disagree.
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-08-20
+
+Git tag only. `pgtenant.control` `default_version` remains **0.6.0**. There is no `sql/pgtenant--0.6.0--0.6.1.sql`.
+
 ### Added
 
 - `make test-dump`: `pg_dump` / restore of a bootstrapped tenant and a registered table. Catalog rows, membership, and the isolated order survive. SQL-only always; `CREATE EXTENSION` when compose is up.
@@ -78,7 +82,8 @@ below disagree.
 - Isolation tests that run as a `NOBYPASSRLS` role, including cross-tenant, cross-workspace, foreign `tenant_id` insert, context leak after `COMMIT`, and table-owner FORCE RLS.
 - Living documentation: `docs/` (Diátaxis), executable `examples/*.sql` with committed `.out` files, and `scripts/check-docs.sh`.
 
-[unreleased]: https://github.com/cfpperche/pgtenant/compare/v0.6.0...HEAD
+[unreleased]: https://github.com/cfpperche/pgtenant/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/cfpperche/pgtenant/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/cfpperche/pgtenant/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/cfpperche/pgtenant/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/cfpperche/pgtenant/compare/v0.3.0...v0.4.0
